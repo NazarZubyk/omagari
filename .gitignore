@@ -1,3 +1,8 @@
 /target
 .preview_request
 /omagari_settings.ron
+# The texture library holds downloaded packs whose licenses may forbid
+# sharing them (see each pack's `license` in texture_library/library.ron).
+/texture_library/
+# Raw texture downloads, before they are sorted into the library.
+/textures/

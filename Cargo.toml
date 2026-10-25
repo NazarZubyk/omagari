@@ -17,8 +17,9 @@ bevy_panorbit_camera = { version = "0.35", optional = true }
 regex = { version = "1.11.1", optional = true }
 serde_json = { version = "1", optional = true }
 # Editor only: decoding textures for previews and channel extraction (the
-# same crate Bevy decodes with), and the native file dialog of IMPORT.
-image = { version = "0.25", default-features = false, features = ["png", "jpeg"], optional = true }
+# same crate Bevy decodes with; TGA files are converted to PNG on import),
+# and the native file dialog of IMPORT.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tga"], optional = true }
 rfd = { version = "0.17", optional = true }
 # Editor only: reads glTF models on the CPU (hierarchy browser, MCP
 # `describe_model`, checks against the preview model). The same crate and

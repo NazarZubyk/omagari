@@ -31,6 +31,10 @@ pub const MODEL_IMPORT_DIR: &str = "vfx/models";
 /// preview or channel extraction here.
 pub const TEXTURE_EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "ktx2"];
 
+/// Texture file types the editor imports by converting them to PNG (games
+/// load PNG without extra Bevy features; many VFX packs ship TGA).
+pub const CONVERTED_EXTENSIONS: [&str; 1] = ["tga"];
+
 /// File types this module can decode (previews, channel extraction).
 pub const DECODABLE_EXTENSIONS: [&str; 3] = ["png", "jpg", "jpeg"];
 
@@ -46,6 +50,37 @@ pub fn extension(path: &str) -> String {
 /// Whether the editor imports files of this type.
 pub fn is_texture_file(path: &Path) -> bool {
     TEXTURE_EXTENSIONS.contains(&extension(&path.to_string_lossy()).as_str())
+}
+
+/// Whether the editor imports files of this type as a PNG copy.
+pub fn is_converted_texture_file(path: &Path) -> bool {
+    CONVERTED_EXTENSIONS.contains(&extension(&path.to_string_lossy()).as_str())
+}
+
+/// A TGA (or other [`CONVERTED_EXTENSIONS`]) file as PNG bytes. Grayscale
+/// stays grayscale; an alpha channel that is the same everywhere is dropped,
+/// since many packs store an unused (or zero) alpha that would hide the
+/// picture.
+fn convert_to_png(source: &Path) -> Result<Vec<u8>, String> {
+    let image = ImageReader::open(source)
+        .map_err(|e| format!("{}: {}", source.display(), e))?
+        .decode()
+        .map_err(|e| format!("{}: {}", source.display(), e))?;
+    let rgba = image.to_rgba8();
+    let first_alpha = rgba.pixels().next().map(|p| p.0[3]).unwrap_or(255);
+    let flat_alpha = rgba.pixels().all(|p| p.0[3] == first_alpha);
+    let gray = rgba.pixels().all(|p| p.0[0] == p.0[1] && p.0[1] == p.0[2]);
+    let image = match (gray, flat_alpha) {
+        (true, true) => DynamicImage::ImageLuma8(image.to_luma8()),
+        (true, false) => DynamicImage::ImageLumaA8(image.to_luma_alpha8()),
+        (false, true) => DynamicImage::ImageRgb8(image.to_rgb8()),
+        (false, false) => DynamicImage::ImageRgba8(rgba),
+    };
+    let mut bytes = Vec::new();
+    image
+        .write_to(&mut Cursor::new(&mut bytes), ImageFormat::Png)
+        .map_err(|e| format!("{}: {}", source.display(), e))?;
+    Ok(bytes)
 }
 
 /// The purpose a texture probably has, from words in its file name: noise /
@@ -119,24 +154,29 @@ fn clean_file_name(name: &str) -> String {
 /// Imports a texture or glTF model file into the game assets folder
 /// `game_root`, see the module docs. Models outside the folder are copied to
 /// `vfx/models/`; a `.gltf` (JSON with separate buffer and texture files)
-/// outside it is refused, since its other files would not come along.
+/// outside it is refused, since its other files would not come along. A TGA
+/// file (also one inside the folder) becomes a PNG copy in `vfx/textures/`.
 pub fn import_file(source: &Path, game_root: &Path) -> Result<Imported, String> {
     if !source.is_file() {
         return Err(format!("{} is not a file", source.display()));
     }
     let model = crate::model_info::is_model_file(source);
-    if !is_texture_file(source) && !model {
+    let converted = is_converted_texture_file(source);
+    if !is_texture_file(source) && !model && !converted {
         return Err(format!(
-            "{}: not a texture or model Omagari imports (use {}, glb, gltf)",
+            "{}: not a texture or model Omagari imports (use {}, {} (converted to PNG), glb, gltf)",
             source.display(),
-            TEXTURE_EXTENSIONS.join(", ")
+            TEXTURE_EXTENSIONS.join(", "),
+            CONVERTED_EXTENSIONS.join(", ")
         ));
     }
     if !game_root.is_dir() {
         return Err(format!("the game assets folder {} does not exist", game_root.display()));
     }
-    if let Some(path) = relative_game_path(source, game_root) {
-        return Ok(Imported { path, kind: ImportKind::InPlace });
+    if !converted {
+        if let Some(path) = relative_game_path(source, game_root) {
+            return Ok(Imported { path, kind: ImportKind::InPlace });
+        }
     }
     if model && extension(&source.to_string_lossy()) == "gltf" {
         return Err(format!(
@@ -146,13 +186,17 @@ pub fn import_file(source: &Path, game_root: &Path) -> Result<Imported, String> 
         ));
     }
 
-    let bytes = fs::read(source).map_err(|e| format!("{}: {}", source.display(), e))?;
+    let bytes = if converted {
+        convert_to_png(source)?
+    } else {
+        fs::read(source).map_err(|e| format!("{}: {}", source.display(), e))?
+    };
     let import_dir = if model { MODEL_IMPORT_DIR } else { IMPORT_DIR };
     let dir = game_root.join(import_dir);
     fs::create_dir_all(&dir).map_err(|e| format!("{}: {}", dir.display(), e))?;
     let name = clean_file_name(&source.file_name().unwrap_or_default().to_string_lossy());
     let stem = Path::new(&name).file_stem().unwrap_or_default().to_string_lossy().to_string();
-    let ext = extension(&name);
+    let ext = if converted { "png".to_string() } else { extension(&name) };
     for n in 1.. {
         let file = if n == 1 { format!("{}.{}", stem, ext) } else { format!("{}_{}.{}", stem, n, ext) };
         let target = dir.join(&file);
@@ -831,6 +875,39 @@ pub mod tests {
         let found = scan_textures(&dir, 10);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].0, "p.png");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// TGA files become PNG copies in `vfx/textures/`, also from inside the
+    /// game folder; gray stays gray and an alpha that is 0 everywhere (which
+    /// would hide the picture) is dropped.
+    #[test]
+    fn tga_files_are_imported_as_png() {
+        let dir = temp_dir("import_tga");
+        let game = dir.join("game");
+        fs::create_dir_all(&game).unwrap();
+        let tga = dir.join("Noise_14.tga");
+        let image = RgbaImage::from_fn(8, 4, |x, _| Rgba([30 * x as u8, 30 * x as u8, 30 * x as u8, 0]));
+        image.save_with_format(&tga, ImageFormat::Tga).unwrap();
+
+        let imported = import_file(&tga, &game).unwrap();
+        assert_eq!(imported, Imported { path: "vfx/textures/Noise_14.png".into(), kind: ImportKind::Copied });
+        let info = texture_info_at(&imported.path, &game).unwrap();
+        assert_eq!((info.format, info.channels, info.width), ("PNG", 1, 8));
+        let png = image::open(game.join(&imported.path)).unwrap().to_luma8();
+        assert_eq!(png.get_pixel(3, 0).0[0], 90);
+        // The same file again is reused.
+        assert_eq!(import_file(&tga, &game).unwrap().kind, ImportKind::Reused);
+
+        // A TGA inside the game folder is converted too (games load PNG).
+        let inside = game.join("packs/fire.tga");
+        fs::create_dir_all(inside.parent().unwrap()).unwrap();
+        RgbaImage::from_fn(2, 2, |x, y| Rgba([200, 60 * x as u8, 10, 100 + 50 * y as u8]))
+            .save_with_format(&inside, ImageFormat::Tga)
+            .unwrap();
+        let imported = import_file(&inside, &game).unwrap();
+        assert_eq!(imported.path, "vfx/textures/fire.png");
+        assert_eq!(texture_info_at(&imported.path, &game).unwrap().channels, 4);
         let _ = fs::remove_dir_all(&dir);
     }
 }

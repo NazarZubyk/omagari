@@ -85,7 +85,8 @@ pub fn attribute(name: &str) -> &'static str {
 
 // --- assets ------------------------------------------------------------------
 
-pub const ASSET_IMPORT: &str = "Pick PNG or JPG textures, or GLB / glTF models (a mesh of the model becomes a mesh asset for mesh particles). Files outside the game assets folder are copied into its vfx/textures/ (models: vfx/models/, .glb only); files already inside it are used where they are.";
+pub const ASSET_LIBRARY: &str = "The texture library: ready-made sprites and noises with a description of each (texture_library/ in the Omagari folder). Search by words, add one to the project, or describe new downloads.";
+pub const ASSET_IMPORT: &str = "Pick PNG, JPG or TGA (converted to PNG) textures, or GLB / glTF models (a mesh of the model becomes a mesh asset for mesh particles). Files outside the game assets folder are copied into its vfx/textures/ (models: vfx/models/, .glb only); files already inside it are used where they are.";
 pub const MESH_ASSET_ID: &str = "The name particle layers use to pick this mesh (Mesh: Asset). Renaming updates every layer that uses it.";
 pub const MESH_ASSET_FILE: &str = "The glTF model the mesh comes from, relative to the game's assets/ folder. The game loads the mesh from it, so the file must ship with the game.";
 pub const MESH_ASSET_MESH: &str = "Which mesh of the file the particles draw (a mesh with several materials has one part per material). It needs texture coordinates (UVs) for bevy_hanabi to draw it; particles are not lit, so they show one colour per particle.";

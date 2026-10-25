@@ -28,6 +28,7 @@ pub mod particle_check;
 pub mod shape_check;
 pub mod trail_check;
 pub mod surface_check;
+mod library_tools;
 
 /// The guide served by the `guide` tool.
 pub const GUIDE: &str = include_str!("../../docs/CLAUDE_VFX_GUIDE.md");
@@ -377,11 +378,19 @@ pub fn run() {
 /// What the tools need besides their arguments.
 pub struct Context {
     game_assets: GameAssets,
+    /// The texture library folder (`crate::texture_library`).
+    library_dir: PathBuf,
 }
 
 impl Context {
     pub fn new(game_assets: GameAssets) -> Self {
-        Context { game_assets }
+        Context { game_assets, library_dir: crate::texture_library::TextureLibrary::configured_dir() }
+    }
+
+    /// The same with another texture library folder.
+    #[cfg(test)]
+    fn with_library(self, dir: &Path) -> Self {
+        Context { library_dir: dir.to_path_buf(), ..self }
     }
 
     /// Folder relative texture paths are looked up in: the game assets
@@ -453,7 +462,7 @@ fn tool_list() -> Value {
                 "properties": {
                     "section": {
                         "type": "string",
-                        "description": "One section to keep the reply short: workflow, format, layers, attach, model, parameters, triggers, spawner, modifiers, expressions, attributes, render, textures, assets, hierarchy, surfaces, shapes, trails, afterimages, lights, distortion, ribbons, meshes, order, recipes, design, game. Omit for the whole guide."
+                        "description": "One section to keep the reply short: workflow, format, layers, attach, model, parameters, triggers, spawner, modifiers, expressions, attributes, render, textures, assets, library, hierarchy, surfaces, shapes, trails, afterimages, lights, distortion, ribbons, meshes, order, recipes, design, game. Omit for the whole guide."
                     }
                 }
             }
@@ -543,6 +552,44 @@ fn tool_list() -> Value {
             "name": "list_assets",
             "description": "List the textures you can use (the 7 built-ins and the texture files in the game assets folder, with size, layout (RGBA / grayscale, bits) and which saved projects use them) and the glTF models of the game assets folder (preview models, and the meshes in them for mesh particles) with their size, height, animation clips and meshes.",
             "inputSchema": { "type": "object", "properties": {} }
+        },
+        {
+            "name": "search_textures",
+            "description": "Search the texture library: ready-made textures (sprites, noises, masks) with a written description of what each looks like and is for, so you can pick textures without seeing them. Words match tags, file names and descriptions (best first). No query = the packs, their licenses and common tags. Add a result to a project with import_asset(path, project). Guide section \"library\".",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "query": { "type": "string", "description": "Words describing what you need, e.g. \"smoke puff\", \"lightning bolt\", \"hexagon shield\", \"dissolve noise\"." },
+                    "purpose": { "type": "string", "enum": ["Sprite", "Noise", "Mask", "Gradient"], "description": "Only textures of this purpose." },
+                    "limit": { "type": "integer", "description": "Most matches listed (default 25)." },
+                    "undescribed": { "type": "boolean", "description": "List the library files without a description instead, with measured facts (to describe them with describe_library_texture)." }
+                }
+            }
+        },
+        {
+            "name": "inspect_texture",
+            "description": "Measure a texture instead of looking at it: size and layout, grayscale or colour, channel-packed, transparency, brightness, whether its edges fade out (a sprite) or wrap without a seam (tileable); plus its catalog entry for library textures. Takes a library path, a game assets path (vfx/textures/x.png), a built-in (omagari://textures/glow1.png) or any file.",
+            "inputSchema": {
+                "type": "object",
+                "properties": { "path": { "type": "string" } },
+                "required": ["path"]
+            }
+        },
+        {
+            "name": "describe_library_texture",
+            "description": "Write or change the catalog entry of a texture library file (texture_library/library.ron): what it looks like and is for, tags, purpose. Use it for new downloads (search_textures(undescribed: true) lists them with measured facts; ask the user what a texture shows when the facts are not enough). Fields left out keep their value.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "The file, relative to the library or as search_textures lists it." },
+                    "description": { "type": "string", "description": "Plain words: the shape or pattern, then what it is good for." },
+                    "tags": { "type": "array", "items": { "type": "string" }, "description": "Search words: shapes (ring, streak), looks (soft, bright), uses (smoke, shield)." },
+                    "purpose": { "type": "string", "enum": ["Sprite", "Noise", "Mask", "Gradient"] },
+                    "tileable": { "type": "boolean", "description": "The edges wrap without a seam (inspect_texture measures it)." },
+                    "channels": { "type": "string", "description": "Channel-packed textures: what R, G, B and A hold." }
+                },
+                "required": ["path"]
+            }
         },
         {
             "name": "extract_channel",
@@ -871,6 +918,9 @@ fn call_tool(name: &str, args: &Value, ctx: &Context) -> Result<String, String> 
             ))
         }
         "list_assets" => Ok(list_assets(ctx)),
+        "search_textures" => library_tools::search_textures(args, ctx),
+        "inspect_texture" => library_tools::inspect_texture(args, ctx),
+        "describe_library_texture" => library_tools::describe_library_texture(args, ctx),
         "extract_channel" => {
             let project_name = str_arg("project").ok_or("missing `project`")?;
             let id = str_arg("asset").ok_or("missing `asset`")?;
@@ -1009,10 +1059,9 @@ fn import_asset(args: &Value, ctx: &Context) -> Result<String, String> {
     let str_arg = |key: &str| args.get(key).and_then(Value::as_str);
     let source = PathBuf::from(str_arg("path").ok_or("missing `path`")?);
     let root = ctx.assets_root();
-    let file_name = source.file_name().unwrap_or_default().to_string_lossy().to_string();
     let purpose = match str_arg("purpose") {
         Some(p) => parse_purpose(p)?,
-        None => library::guess_purpose(&file_name),
+        None => crate::texture_library::import_purpose(&source),
     };
     let project_path = str_arg("project").map(resolve_saved_project).transpose()?;
     if crate::model_info::is_model_file(&source) {
@@ -1021,6 +1070,13 @@ fn import_asset(args: &Value, ctx: &Context) -> Result<String, String> {
     let imported = library::import_file(&source, &root)?;
 
     let mut out = format!("{}: {} -> {}.\n", source.display(), imported.kind.describe(), imported.path);
+    if let Some(entry) = crate::texture_library::entry_for_file(&source) {
+        out += &format!("Library texture: {}", entry.description);
+        if let Some(channels) = &entry.channels {
+            out += &format!(" Channels: {}.", channels);
+        }
+        out += "\n";
+    }
     match library::texture_info_at(&imported.path, &root) {
         Ok(info) => {
             out += &format!("Texture: {}.\n", info.describe());
@@ -1145,6 +1201,14 @@ fn list_assets(ctx: &Context) -> String {
     if found.len() >= 500 {
         out += "(list cut at 500 files)\n";
     }
+    let texture_library = crate::texture_library::TextureLibrary::load(&ctx.library_dir);
+    out += &format!(
+        "
+Texture library {}: {} more textures with descriptions, not in the game assets folder yet; find them with search_textures and bring one in with import_asset.
+",
+        texture_library.dir.display(),
+        texture_library.items.len()
+    );
     let models = crate::model_info::scan_models(&root, 200);
     out += &format!(
         "\nModels in the game assets folder ({}; preview models: preview_in_editor(model: ..), describe_model(path) for nodes):\n",

@@ -16,6 +16,7 @@ pub mod distortion;
 pub mod inspector;
 pub mod layer_view;
 pub mod layers_panel;
+pub mod library;
 pub mod light;
 pub mod model;
 pub mod model_panel;
@@ -79,6 +80,7 @@ impl Plugin for EditorPlugin {
             .init_resource::<scene::Stage>()
             .init_resource::<session::EditorSession>()
             .init_resource::<assets::TexturePreviews>()
+            .init_resource::<library::LibraryBrowser>()
             .init_resource::<model::ModelPreview>()
             .init_resource::<scene::StageFloor>()
             .init_resource::<scene::LitFloor>()
@@ -101,6 +103,7 @@ impl Plugin for EditorPlugin {
                     assets::handle_file_drops,
                     assets::poll_import_dialog,
                     assets::update_texture_previews,
+                    library::update_library_thumbnails,
                     scene::sync_stage,
                     scene::sync_lit_floor,
                     scene::sync_painted_grid,

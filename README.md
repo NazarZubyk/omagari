@@ -43,7 +43,8 @@ Omagari has three parts:
 
 - **Parameters and triggers**: an effect declares named values (`intensity`, `charge`, `tint`) and events (`hit`, `tick`, `swing_start`) that your game sets and fires. Any layer value can follow a parameter or the layer's age; layers can play on a trigger, while a parameter is high, or between two triggers.
 - **Sockets and fit**: attach layers to bones (a hand, a blade's tip) or to a segment between two sockets, and scale effects to the target's size.
-- **Asset library**: import PNG / JPG textures and glTF meshes into your game's folder, view channels, extract channels; eight built-in textures ship inside the library.
+- **Asset library**: import PNG / JPG / TGA textures and glTF meshes into your game's folder, view channels, extract channels; eight built-in textures ship inside the library.
+- **Texture library**: a folder of downloaded textures (`texture_library/`) with a catalog describing each one in words, browsed in the editor (ASSETS → LIBRARY) and searched by AI agents (`search_textures`) without looking at images.
 - **Model preview**: your own glTF characters with animations from other files, root-motion removal, a weapon in the hand, a hierarchy browser and draggable sockets.
 - **Live preview through the game's runtime**, undo / redo, and the same checks as the MCP server in the editor.
 

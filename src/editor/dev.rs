@@ -38,6 +38,9 @@ pub struct DevOptions {
     pub tab: Option<RightTab>,
     /// `--import <file>` (repeatable): imported at startup like a drop.
     pub import: Vec<PathBuf>,
+    /// `--library [words]`: the LIBRARY window open, searching for `words`
+    /// (all words up to the next `--flag`).
+    pub library: Option<String>,
     /// `--asset <id>`: shown in the ASSETS tab.
     pub asset: Option<String>,
     /// `--channel rgb|r|g|b|a`: the asset preview's view (`Some(None)` = RGB).
@@ -170,6 +173,13 @@ impl DevOptions {
                 "--focus" => {
                     options.focus = true;
                     i += 1;
+                    continue;
+                }
+                "--library" => {
+                    let words: Vec<&str> =
+                        args[i + 1..].iter().take_while(|a| !a.starts_with("--")).map(String::as_str).collect();
+                    i += 1 + words.len();
+                    options.library = Some(words.join(" "));
                     continue;
                 }
                 "--backdrop" => {
@@ -385,6 +395,10 @@ pub fn run_dev_options(
         }
         if let Some(tab) = options.tab {
             session.tab = tab;
+        }
+        if let Some(query) = &options.library {
+            session.library_open = true;
+            session.library_query = Some(query.clone());
         }
         if let Some(channel) = options.channel {
             session.asset_view = channel;

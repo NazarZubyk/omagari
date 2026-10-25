@@ -11,6 +11,7 @@ use bevy_panorbit_camera::PanOrbitCamera;
 use omagari::format::ProjectV2;
 
 use super::assets::{drop_overlay, TexturePreviews};
+use super::library::LibraryBrowser;
 use super::camera::PreviewCamera;
 use super::history::Activity;
 use super::model::ModelPreview;
@@ -29,6 +30,7 @@ pub struct EditorUi<'w, 's> {
     preview_state: Res<'w, PreviewState>,
     game_assets: Res<'w, GameAssets>,
     previews: ResMut<'w, TexturePreviews>,
+    library: ResMut<'w, LibraryBrowser>,
     model: ResMut<'w, ModelPreview>,
     backdrop: ResMut<'w, Backdrop>,
     render_settings: ResMut<'w, RenderSettings>,
@@ -46,6 +48,7 @@ pub fn app_ui(params: EditorUi) -> Result {
         preview_state,
         game_assets,
         mut previews,
+        mut library,
         mut model,
         mut backdrop,
         mut render_settings,
@@ -121,6 +124,9 @@ pub fn app_ui(params: EditorUi) -> Result {
     }
     if session.problems_open {
         problems::problems_window(&ctx, project, session);
+    }
+    if session.library_open {
+        super::library::library_window(&ctx, &mut library, session);
     }
     drop_overlay(&ctx, session);
 

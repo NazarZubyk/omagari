@@ -30,7 +30,7 @@ use super::actions::Action;
 use super::hints;
 use super::problems::{badge, subject_box, ACCENT};
 use super::session::{EditorSession, RightTab};
-use crate::asset_library::{self as library, DecodedPreview, IMPORT_DIR, TEXTURE_EXTENSIONS};
+use crate::asset_library::{self as library, DecodedPreview, CONVERTED_EXTENSIONS, IMPORT_DIR, TEXTURE_EXTENSIONS};
 use crate::model_info::ModelInfo;
 use crate::settings::GameAssets;
 
@@ -77,8 +77,11 @@ impl ImportDialog {
         std::thread::spawn(move || {
             let mut dialog = rfd::AsyncFileDialog::new()
                 .set_title("Import textures or models")
-                .add_filter("Textures and models (PNG, JPG, KTX2, GLB, glTF)", &[&TEXTURE_EXTENSIONS[..], &crate::model_info::MODEL_EXTENSIONS[..]].concat())
-                .add_filter("Textures (PNG, JPG, KTX2)", &TEXTURE_EXTENSIONS)
+                .add_filter(
+                    "Textures and models (PNG, JPG, KTX2, TGA, GLB, glTF)",
+                    &[&TEXTURE_EXTENSIONS[..], &CONVERTED_EXTENSIONS[..], &crate::model_info::MODEL_EXTENSIONS[..]].concat(),
+                )
+                .add_filter("Textures (PNG, JPG, KTX2, TGA)", &[&TEXTURE_EXTENSIONS[..], &CONVERTED_EXTENSIONS[..]].concat())
                 .add_filter("Models (GLB, glTF)", &crate::model_info::MODEL_EXTENSIONS);
             if let Some(dir) = start_dir.filter(|d| d.is_dir()) {
                 dialog = dialog.set_directory(dir);
@@ -218,7 +221,7 @@ fn file_stamp(path: &str, root: &std::path::Path) -> Stamp {
 
 /// Registers pixels as an egui texture; `nearest` = hard pixels when the
 /// image is shown enlarged.
-fn egui_image(
+pub(super) fn egui_image(
     pixels: &RgbaImage,
     nearest: bool,
     images: &mut Assets<Image>,
@@ -437,11 +440,18 @@ pub fn assets_tab(
         })
         .response
         .on_hover_text("Add one of the 7 textures built into Omagari");
+        if ui
+            .selectable_label(session.library_open, "📚 LIBRARY")
+            .on_hover_text(hints::ASSET_LIBRARY)
+            .clicked()
+        {
+            session.library_open = !session.library_open;
+        }
         if busy {
             ui.label(RichText::new("file dialog open…").weak());
         }
     });
-    ui.label(RichText::new("…or drop PNG / JPG textures or GLB / glTF models (meshes for mesh particles) onto the window.").weak());
+    ui.label(RichText::new("…or drop PNG / JPG / TGA textures or GLB / glTF models (meshes for mesh particles) onto the window.").weak());
     ui.label(
         RichText::new(format!(
             "Game assets folder: {} (imports outside it are copied to {}/, models to {}/)",

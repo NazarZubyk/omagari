@@ -106,8 +106,9 @@ How the preview plays; saved with the project, not exported.
 
 The project's textures and meshes.
 
-- **📥 IMPORT…** (a file dialog) or drop PNG / JPG files onto the window. A file outside the game assets folder is copied into `<game assets>/vfx/textures/` (a different file with the same name gets `_2`, `_3`, ...; the same file again is reused). A file already inside the game assets folder is used where it is.
+- **📥 IMPORT…** (a file dialog) or drop PNG / JPG / TGA files onto the window (TGA becomes a PNG copy). A file outside the game assets folder is copied into `<game assets>/vfx/textures/` (a different file with the same name gets `_2`, `_3`, ...; the same file again is reused). A file already inside the game assets folder is used where it is.
 - **➕ BUILT-IN** adds one of the 8 textures built into the library (seven particle sprites and a tileable noise). They need no files in your game.
+- **📚 LIBRARY** opens the texture library: the textures in `texture_library/` (see [Texture library](#texture-library)) with thumbnails, a search by words and a purpose filter. Click one to see its description, pack and license; **➕ ADD TO PROJECT** (or a double-click) imports it like a dropped file with the purpose its entry gives. The same panel edits the entry (purpose, tileable, description, tags, channels; **💾 SAVE**), and **📏 MEASURE** says what the texture is (grayscale or colour, transparent, sprite or tileable). Entries with no description show their name in orange: describe new downloads here or let the AI agent do it.
 - Each texture has an **id** (what layers pick), a **purpose** (Sprite, Noise, Mask, Gradient; guessed from the file name) and settings that default from it: **wrap** (Repeat tiles, Clamp stretches the edge), **colour space**, **filter** (smooth or pixelated) and a **sprite sheet** grid.
 - Click a texture for a large preview with **RGB / R / G / B / A** buttons, the layers that use it, **RENAME**, **DELETE** (only while unused) and **EXTRACT CHANNEL**, which writes one channel as a grayscale PNG next to the file and adds it as a new texture. Particle layers can only read a texture's colour or its red channel, so a texture with different masks packed into R, G, B and A needs this for G, B and A. Surface, shape and other shader layers pick the channel per slot.
 - **Models** (`.glb`, or a `.gltf` already in the game assets folder) imported the same way become **mesh assets** for mesh particles. A `.glb` from outside is copied to `<game assets>/vfx/models/`.
@@ -271,6 +272,14 @@ A **distortion layer** bends what is behind it: heat haze around a hot blade, th
 - **Cost**: Bevy copies the screen once per frame and camera while a distortion is drawn; a layer whose strength is 0 is not drawn and costs nothing. The game camera needs screen-space transmission ([GAME_INTEGRATION.md](GAME_INTEGRATION.md#3-set-up-the-camera)).
 - Presets: "heat haze around a blade", "shockwave ripple", "aura shimmer". Demos: `shockwave_ripple`, `blade_haze`.
 
+## Texture library
+
+A folder of ready-made textures with a catalog that says in words what each one looks like and is for, so you and the AI agent (MCP `search_textures`, which cannot see pictures) pick textures by description. It is `texture_library/` in the Omagari folder unless `texture_library: Some("<folder>")` in the settings file names another one, and it is not committed (downloaded packs often forbid sharing).
+
+- Put each pack into its own subfolder. The catalog `texture_library/library.ron` lists packs (`folder`, `name`, `license`, `url`, `notes` that hold for all of their textures) and textures (`file`, `purpose`, `tileable`, `tags`, `description`, `channels`). Files without an entry still show up, as "not described".
+- After adding files, press **⟳ RESCAN** in the LIBRARY window and describe them there, or ask the agent to (it measures them first and asks you when unsure).
+- Adding a library texture to a project copies it into the game assets folder; the project never points into the library, so games do not need it.
+
 ## Settings file
 
 `omagari_settings.ron` in the repository folder (not committed) holds the game assets folder and the two camera profiles. Missing values take their defaults, and a profile may list only some values:
@@ -278,6 +287,7 @@ A **distortion layer** bends what is behind it: heat haze around a hot blade, th
 ```ron
 (
     game_assets: Some("/path/to/my_game/assets"),
+    texture_library: None,  // or Some("/path/to/my/texture/library")
     render: (
         game: (
             projection: Orthographic(height: 12.0),

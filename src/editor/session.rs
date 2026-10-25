@@ -131,6 +131,11 @@ pub struct EditorSession {
     pub hierarchy_search: String,
     /// The native file dialog of IMPORT, while it is open.
     pub import_dialog: ImportDialog,
+    /// The LIBRARY window (texture library) is shown.
+    pub library_open: bool,
+    /// A search the LIBRARY window takes over when it is drawn next
+    /// (`--library <words>`).
+    pub library_query: Option<String>,
 }
 
 impl Default for EditorSession {
@@ -172,6 +177,8 @@ impl Default for EditorSession {
             hierarchy_weapon: false,
             hierarchy_search: String::new(),
             import_dialog: ImportDialog::default(),
+            library_open: false,
+            library_query: None,
         }
     }
 }

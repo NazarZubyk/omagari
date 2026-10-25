@@ -46,6 +46,7 @@ omagari --open shield_bubble --tab layer --camera game --stage capsule \
 | `--camera orbit\|game` | the preview camera of the opened project |
 | `--tab layer\|sockets\|preview\|parameters\|triggers\|assets\|hierarchy` | the right panel's tab |
 | `--asset <id>` | shows that texture in the ASSETS tab |
+| `--library [words or library file]` | opens the LIBRARY window searching for the words, or with that library texture selected (e.g. `--library kenney_particles/smoke_01.png`) |
 | `--channel rgb\|r\|g\|b\|a` | the texture preview's channel view |
 | `--import <file>` | imports a file at startup like a drop (repeatable) |
 | `--screenshot <out.png>` | saves the window after `--screenshot-after <frames>` (default 90) and quits |

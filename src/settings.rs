@@ -39,6 +39,9 @@ pub const GAME_VFX_DIR: &str = "vfx";
 pub struct OmagariSettings {
     /// The game's `assets/` folder.
     pub game_assets: Option<String>,
+    /// The texture library folder (`crate::texture_library`); `None` =
+    /// `texture_library/` in the working directory.
+    pub texture_library: Option<String>,
     /// Camera presets of the preview.
     pub render: RenderSettings,
 }

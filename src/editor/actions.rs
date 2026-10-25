@@ -484,7 +484,6 @@ impl ActionContext<'_> {
         let mut skipped = Vec::new();
         let mut last = None;
         for file in files {
-            let name = file.file_name().unwrap_or_default().to_string_lossy().to_string();
             let imported = match library::import_file(&file, &root) {
                 Ok(imported) => imported,
                 Err(e) => {
@@ -508,7 +507,7 @@ impl ActionContext<'_> {
                     })
                 })
             } else {
-                library::add_texture_asset(self.project, &imported.path, library::guess_purpose(&name), None)
+                library::add_texture_asset(self.project, &imported.path, crate::texture_library::import_purpose(&file), None)
                     .map(|(id, added)| (id, added, String::new()))
             };
             match added {

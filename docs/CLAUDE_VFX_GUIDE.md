@@ -8,6 +8,7 @@ Fetch one section at a time with `guide(section: "...")`: workflow, format, laye
 
 1. **Ask before building** (skip what the user already said): what the effect is, one-shot or looping, how long, main colors, whether it sits on a moving character, and the game's scale (how big is a character in world units, how far is the camera). Default assumption: 1 unit = 1 meter, the effect is seen from about 5 to 10 units away.
 2. **Start from something that works.** Copy a recipe (section "recipes") or a bundled example (`read_project("examples/fireworks")`, also `explode`, `greenvapor`, `magicburst`). Writing from scratch is how type errors happen.
+   **Textures**: beyond the 7 built-ins, pick ready-made ones **by words** from the texture library with `search_textures(query)` (section "library") instead of guessing file names; you never need to see them.
 3. **Save with `write_project(name, ron)`.** It refuses to save on errors and returns the analysis. Fix every ERROR. Read every WARNING; most are real problems.
 4. **Tune with `analyze_project(name)` until the numbers match the intent.** Check: spawn pattern, peak count vs capacity, lifetime, motion extents (is it the right size? does it go up/down/outward?), size in world units, colors and the alpha window, simulation space. Use `effect: "<layer name>"` to describe a single layer and save tokens.
 5. **For small changes, edit the saved file directly** (`saved_effects/<name>.omagari.ron`) with your file-edit tool, then call `check_project(name)` or `analyze_project(name)`. This is far cheaper than resending the whole RON.
@@ -392,13 +393,13 @@ Built-in textures (embedded in the omagari library; the game needs no files). Us
 
 They are grayscale; use `ParticleTexture((sample_mapping: ModulateOpacityFromR))` so the shape comes from the texture and the color from the color attributes.
 
-Other textures use a path relative to the game's `assets/` folder (`vfx/textures/smoke.png`). The file must exist there (`check_project` warns when it doesn't); the editor and the check look it up in the configured game assets folder (or this repository's `assets/`). `purpose` (`Sprite`, `Noise`, `Mask`, `Gradient`) picks wrap and color-space defaults; sprites need nothing else. Bring new files in with `import_asset` (section "assets").
+Other textures use a path relative to the game's `assets/` folder (`vfx/textures/smoke.png`). The file must exist there (`check_project` warns when it doesn't); the editor and the check look it up in the configured game assets folder (or this repository's `assets/`). `purpose` (`Sprite`, `Noise`, `Mask`, `Gradient`) picks wrap and color-space defaults; sprites need nothing else. Bring new files in with `import_asset` (section "assets"); find ready-made ones (smoke puffs, rings, slashes, lightning, tiling noises, hexagon grids, channel-packed masks) with `search_textures` (section "library").
 
 ## Assets
 
 **Import** a file with `import_asset(path, purpose?, id?, project?)` (a texture; a glTF model becomes a `Mesh` asset, section "meshes"). A file outside the game assets folder is copied to `<game assets>/vfx/textures/` (a name taken by a different file gets `_2`, `_3`, ...; an identical file is reused); a file already inside it is used where it is. The reply has the asset entry; with `project` it is added to that saved project. `list_assets` lists the built-ins and every texture file in the game assets folder with size, layout and which saved projects use it.
 
-Formats: **PNG** (works everywhere), **JPG** (the game needs Bevy's `jpeg` feature; the check adds a note), KTX2 (copied, not inspected). Avoid 16-bit grayscale PNGs: Bevy loads them as integer textures that cannot be sampled (the check warns; `extract_channel` with `Luminance` writes an 8-bit copy).
+Formats: **PNG** (works everywhere), **JPG** (the game needs Bevy's `jpeg` feature; the check adds a note), KTX2 (copied, not inspected), **TGA** (converted to a PNG copy in `vfx/textures/`; gray stays gray, an alpha that is the same everywhere is dropped). Avoid 16-bit grayscale PNGs: Bevy loads them as integer textures that cannot be sampled (the check warns; `extract_channel` with `Luminance` writes an 8-bit copy).
 
 **Purpose** (guessed from the file name when you don't pass one: noise / perlin / voronoi / cellular → Noise, mask → Mask, gradient / ramp → Gradient, else Sprite) sets the defaults of the other settings; leave them out unless you need something else:
 
@@ -419,6 +420,30 @@ Formats: **PNG** (works everywhere), **JPG** (the game needs Bevy's `jpeg` featu
 **Channels.** Particle layers sample the whole texture: `Modulate` (RGBA), `ModulateRGB` or `ModulateOpacityFromR` (red only). They **cannot pick G, B or A**. For a channel-packed texture (different masks in R, G, B, A), call `extract_channel(project, asset, channel)` with `R`, `G`, `B`, `A` or `Luminance`: it writes `<name>_<channel>.png` (8-bit grayscale) next to the file (built-ins: into `vfx/textures/`) and adds it to the project as `<asset>_<channel>` with the same settings. Use it with `ParticleTexture((sample_mapping: ModulateOpacityFromR))`. Surface layers (Omagari's own shader) pick a channel per texture slot: `(asset: "pack", channel: G)`, default `Luminance`, so they need no extraction.
 
 The user sees the same in the editor's ASSETS tab: thumbnails, an R / G / B / A view, the settings, rename (updates the layers), delete (refused while a layer uses the asset), extract channel, add built-in, and import by button or by dropping files on the window.
+
+## Library
+
+The **texture library** is a folder of ready-made textures (`texture_library/` in the Omagari folder, or `texture_library` in `omagari_settings.ron`) with a catalog, `library.ron`, that describes every texture **in words**: what it looks like, what it is good for, tags, purpose, whether it tiles, and what each channel holds for channel-packed ones. Its textures are not part of any project until you import one.
+
+- `search_textures(query: "smoke puff")` lists matches, best first: the path to import, purpose, size and layout, tileable, tags and description, plus each pack's license and notes (for example "white shapes on black, no transparency: use `ModulateOpacityFromR`"). Describe what you need in a few words: a shape (`ring`, `streak`, `crescent`, `puff`, `bolt`), a look (`soft`, `thin`, `bright`, `wispy`) or a use (`smoke`, `shockwave`, `shield`, `dissolve`, `lava`). `purpose: "Noise"` keeps only tiling noises. Without a query it lists the packs, their licenses and their common tags.
+- `import_asset(path: "<path from the search>", project: "<name>")` copies it into the game assets folder and adds it to the project with the catalog's purpose; the reply repeats its description.
+- `inspect_texture(path)` measures any texture (library, game assets folder, built-in, any file) instead of looking at it: grayscale or colour, channel-packed, transparent or opaque, brightness, a sprite (edges fade to black) or tileable (edges wrap without a seam).
+- **New downloads**: when the user drops new files into the library, `search_textures(undescribed: true)` lists them with measured facts. Write their entries with `describe_library_texture(path, description, tags, purpose, tileable?, channels?)`. When the facts are not enough to tell what a texture shows, ask the user in a few words rather than guessing (or ask them to describe it in the editor's LIBRARY window).
+
+Choosing:
+
+| Need | Look for |
+| :-- | :-- |
+| particles with a shape (puffs, sparks, slashes, rings) | purpose `Sprite`; white on black → `sample_mapping: ModulateOpacityFromR`, colour from the layer, often `Add` blending |
+| a picture that should point along the velocity | `streak` / `trace` / `muzzle` sprites; `rotated` copies point right instead of up |
+| surface skins, distortion, scrolling energy | purpose `Noise`, `tileable: true`; low detail (`soft`, `large`) for heat haze, fine detail for crinkled glass / sparkle |
+| dissolve / burn-away | noises tagged `dissolve`, `blotches`, `splotches` or the Luos `gradients/` (values spread evenly from black to white) |
+| shields, tech | `hexagon`, `honeycomb`, `grid`, `squares`, `circuit` |
+| one texture, several patterns | channel-packed (`packed`): pick the channel in a surface or distortion slot `(asset: "x", channel: G)`; `extract_channel` for particles |
+
+Normal maps (tag `normal-map`) have no input in Omagari's layers yet; skip them unless asked. Check a pack's license before a game ships (some say "unknown").
+
+The user sees the same library in the editor: ASSETS → 📚 LIBRARY (thumbnails, search, ➕ ADD TO PROJECT, editing an entry).
 
 ## Hierarchy
 

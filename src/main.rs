@@ -17,6 +17,7 @@ mod editor;
 mod mcp;
 mod model_info;
 mod settings;
+mod texture_library;
 
 use crate::controller::*;
 use crate::editor::dev::{self, DevOptions};
