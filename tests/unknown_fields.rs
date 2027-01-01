@@ -26,7 +26,7 @@ fn bundled_projects_have_no_unknown_fields() {
     for dir in ["tests/golden", "examples", "saved_effects"] {
         project_files(&root.join(dir), &mut files);
     }
-    // The user's own scratch project (not part of the repository).
+    // Still in the old v1 format; it is migrated when it is opened.
     files.retain(|f| !(f.ends_with("saved_effects/poison.omagari.ron") || f.ends_with("saved_effects\\poison.omagari.ron")));
     assert!(files.len() >= 20, "{:?}", files);
     for file in files {

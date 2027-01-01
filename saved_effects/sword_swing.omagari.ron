@@ -1,0 +1,111 @@
+// Sword swing: a golden arc behind the blade with a white-hot edge, hot sparks
+// shed along the blade, and a warm light while the swing lasts. The game fires
+// "swing_start" when the attack begins and "swing_end" when it ends. Blade
+// sockets sit on the right hand bone (no sword model needed); move them onto
+// the weapon's base and tip in the SOCKETS tab if the sword is a separate model.
+(
+    version: 2,
+    triggers: [
+        (name: "swing_start"),
+        (name: "swing_end"),
+    ],
+    assets: [
+        (id: "noise", kind: Texture((path: "omagari://textures/noise.png", purpose: Noise))),
+        (id: "spark1", kind: Texture((path: "omagari://textures/spark1.png"))),
+    ],
+    sockets: [
+        (name: "blade_base", node: Some("mixamorig:RightHand"), offset: (0.08, 0.06, 0.02)),
+        (name: "blade_mid", node: Some("mixamorig:RightHand"), offset: (0.5, 0.06, 0.02)),
+        (name: "blade_tip", node: Some("mixamorig:RightHand"), offset: (0.95, 0.06, 0.02)),
+    ],
+    layers: [
+        Trail((
+            name: "arc_glow",
+            from: "blade_base",
+            to: "blade_tip",
+            length: 0.28,
+            subdivisions: 6,
+            min_sample_distance: 0.01,
+            emit: Trigger(start: "swing_start", stop: "swing_end"),
+            width_over_u: [(0.0, 1.0), (1.0, 0.7)],
+            fade_over_u: [(0.0, 0.9), (0.3, 0.7), (1.0, 0.0)],
+            material: (
+                blend: Add,
+                color: Const((2.2, 1.1, 0.3, 0.8)),
+                emissive: Const(1.0),
+                noise_a: Some((texture: (asset: "noise"), mapping: Uv, scale: Const(2.0), scroll: Const((-2.5, 0.0)), strength: Const(0.5), contrast: Const(1.8))),
+                fill: Some((axis: V, from: Const(0.0), to: Const(1.0), softness: Const(0.35))),
+            ),
+        )),
+        Trail((
+            name: "arc_core",
+            from: "blade_mid",
+            to: "blade_tip",
+            length: 0.12,
+            subdivisions: 6,
+            min_sample_distance: 0.01,
+            emit: Trigger(start: "swing_start", stop: "swing_end"),
+            width_over_u: [(0.0, 1.0), (1.0, 0.4)],
+            fade_over_u: [(0.0, 1.0), (1.0, 0.0)],
+            material: (
+                blend: Add,
+                color: Const((4.0, 3.4, 2.6, 1.0)),
+                emissive: Const(1.2),
+                fill: Some((axis: V, from: Const(0.0), to: Const(1.0), softness: Const(0.2))),
+            ),
+        )),
+        Particles((
+            name: "swing_sparks",
+            attach: Segment(from: "blade_base", to: "blade_tip"),
+            simulation_space: Global,
+            play: Between(start: "swing_start", stop: "swing_end"),
+            texture: Some("spark1"),
+            effect: (
+                capacity: 96,
+                spawner: (count: Single(120.0), spawn_duration: Single(1.0), period: Single(1.0), cycle_count: 0, starts_active: true, emit_on_start: true),
+                alpha_mode: Add,
+                init_modifiers: [
+                    SetAttribute((attr: "age", attr_expr: Float(0.0))),
+                    SetAttribute((attr: "lifetime", attr_expr: Operator(Uniform(Float(0.2), Float(0.45))))),
+                    SetAttribute((attr: "size", attr_expr: Operator(Uniform(Float(0.03), Float(0.06))))),
+                    SetAttribute((attr: "position", attr_expr: Operator(Mix(Property("segment_a"), Property("segment_b"), Operator(Sqrt(RandFloat)))))),
+                    SetAttribute((attr: "velocity", attr_expr: Operator(Multiply(Operator(Subtract(Operator(Multiply(RandVec3, Float(2.0))), Float(1.0))), Float(1.6))))),
+                ],
+                update_modifiers: [
+                    AccelModifier((accel_expr: Vec3((0.0, -6.0, 0.0)))),
+                    LinearDragModifier((drag_expr: Float(2.0))),
+                ],
+                render_modifiers: [
+                    ColorOverLifetime((
+                        gradient: (g: [(0.0, (6.0, 4.0, 1.6, 1.0)), (0.5, (4.0, 1.8, 0.4, 0.8)), (1.0, (1.6, 0.4, 0.05, 0.0))]),
+                        blend: Some(Overwrite),
+                        mask: Some((15)),
+                    )),
+                    ParticleTexture((sample_mapping: ModulateOpacityFromR)),
+                    Orient((mode: AlongVelocity)),
+                ],
+            ),
+        )),
+        Light((
+            name: "swing_light",
+            attach: Segment(from: "blade_base", to: "blade_tip"),
+            color: Const((1.0, 0.7, 0.35, 1.0)),
+            intensity: Const(25000.0),
+            range: Const(4.0),
+            radius: 0.05,
+            flicker: (amount: 0.15, speed: 10.0),
+            play: Between(start: "swing_start", stop: "swing_end"),
+            fade: (in: 0.05, out: 0.2),
+        )),
+    ],
+    preview: Some((
+        stage: Model,
+        camera: Game,
+        model: Some("anim/tpose.glb"),
+        animation: Some("mixamo.com"),
+        animation_file: Some("anim/StableSwordOutwardSlash.glb"),
+        animation_speed: 1.0,
+        root_height: 0.9,
+        animation_triggers: [("swing_start", 0.78), ("swing_end", 1.08)],
+    )),
+)
