@@ -114,7 +114,9 @@ impl CameraProfile {
 
     pub fn tonemapping_component(&self) -> Tonemapping {
         match self.tonemapping {
-            TonemappingDef::None => Tonemapping::None,
+            // No tone curve. `Tonemapping::None` also skips colour grading and
+            // dithering since Bevy 0.20; `Linear` is what `None` was before.
+            TonemappingDef::None => Tonemapping::Linear,
             TonemappingDef::Reinhard => Tonemapping::Reinhard,
             TonemappingDef::ReinhardLuminance => Tonemapping::ReinhardLuminance,
             TonemappingDef::AcesFitted => Tonemapping::AcesFitted,

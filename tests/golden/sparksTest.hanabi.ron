@@ -86,7 +86,7 @@
                     },
                     {
                         "bevy_hanabi::modifier::output::ParticleTextureModifier": (
-                            texture_slot: "#12",
+                            texture_slot: 0,
                             sample_mapping: ModulateOpacityFromR,
                         ),
                     },
@@ -124,13 +124,13 @@
                             left: "#9",
                             right: "#10",
                         ),
-                        Literal(Scalar(Uint(0))),
                     ],
                     properties: [],
                     texture_layout: (
                         layout: [
                             (
                                 name: "color",
+                                dimension: r#2d,
                             ),
                         ],
                     ),

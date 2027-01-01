@@ -464,11 +464,10 @@ pub struct ParticleTextureModifierEditor {
 }
 
 impl ParticleTextureModifierEditor {
-    /// The texture slot expression must be written before the module is
-    /// finished, hence the writer.
-    pub fn produce(&self, writer: &EffectWriter) -> ParticleTextureModifier {
+    /// Samples slot 0: a particle layer has one texture slot.
+    pub fn produce(&self) -> ParticleTextureModifier {
         ParticleTextureModifier {
-            texture_slot: writer.lit(0u32).expr(),
+            texture_slot: 0,
             sample_mapping: self.sample_mapping.into(),
         }
     }

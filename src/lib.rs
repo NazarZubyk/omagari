@@ -12,6 +12,7 @@ use serde::{
     Deserialize, Serialize, Serializer,
 };
 use std::{
+    borrow::Cow,
     fmt,
     io::{self},
     time::Duration,
@@ -46,7 +47,8 @@ impl Plugin for OmagariPlugin {
 }
 
 /// Registers Hanabi modifiers that bevy_hanabi 0.19's own `register_modifiers()`
-/// leaves out, so effects using them can be deserialized.
+/// left out, so effects using them can be deserialized. bevy_hanabi 0.20
+/// registers them itself; registering again is harmless.
 ///
 /// Currently this is only `EmitSpawnEventModifier`, which parent effects use to
 /// spawn particles in child effects. Without it, loading an exported file with a
@@ -285,9 +287,12 @@ impl ExportedProject {
     }
 
     /// Deserializes a project from RON bytes (the `*.hanabi.ron` format).
+    /// Exports of Omagari 0.19 are converted ([`upgrade_legacy_export`]).
     pub fn from_ron_bytes(bytes: &[u8], type_registry: &TypeRegistry) -> Result<Self, io::Error> {
         let invalid = |e: ron::error::SpannedError| io::Error::new(io::ErrorKind::InvalidData, e);
-        let mut deserializer = ron::de::Deserializer::from_bytes(bytes).map_err(invalid)?;
+        let text = std::str::from_utf8(bytes).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+        let text = upgrade_legacy_export(text);
+        let mut deserializer = ron::de::Deserializer::from_str(&text).map_err(invalid)?;
         let project = ProjectSeed { type_registry }
             .deserialize(&mut deserializer)
             .map_err(|e| invalid(deserializer.span_error(e)))?;
@@ -296,6 +301,45 @@ impl ExportedProject {
             .map_err(|e| invalid(deserializer.span_error(e)))?;
         Ok(project)
     }
+}
+
+/// Converts the texture slots of a `*.hanabi.ron` export written with
+/// bevy_hanabi 0.19 to the form bevy_hanabi 0.20 reads:
+///
+/// - `texture_slot` was the handle of an expression (`"#22"`), now it is the
+///   slot's index. Omagari always wrote the literal 0 there.
+/// - the slots of `texture_layout` had only a name, now they have a dimension
+///   too (always 2D here).
+///
+/// Works line by line on the pretty form Omagari writes; other text is
+/// returned unchanged.
+fn upgrade_legacy_export(text: &str) -> Cow<'_, str> {
+    const OLD_SLOT: &str = "texture_slot: \"#";
+    if !text.contains(OLD_SLOT) {
+        return Cow::Borrowed(text);
+    }
+    let mut out = String::with_capacity(text.len() + 256);
+    let mut in_layout = false;
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        let indent = &line[..line.len() - trimmed.len()];
+        if trimmed.starts_with(OLD_SLOT) {
+            out.push_str(indent);
+            out.push_str("texture_slot: 0,");
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+        if trimmed.starts_with("texture_layout:") {
+            in_layout = true;
+        } else if in_layout && trimmed.starts_with("name:") {
+            out.push_str(indent);
+            out.push_str("dimension: r#2d,\n");
+        } else if in_layout && trimmed.starts_with(']') {
+            in_layout = false;
+        }
+    }
+    Cow::Owned(out)
 }
 
 struct ProjectSer<'a> {

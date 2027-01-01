@@ -179,7 +179,7 @@ impl Deref for EffectWriter {
     }
 }
 
-pub const ALL_ATTRS: [(Attribute, &str); 39] = [
+pub const ALL_ATTRS: [(Attribute, &str); 59] = [
     (Attribute::ID, "ID"),
     (Attribute::PARTICLE_COUNTER, "Particle Counter"),
     (Attribute::POSITION, "Position"),
@@ -202,22 +202,42 @@ pub const ALL_ATTRS: [(Attribute, &str); 39] = [
     (Attribute::F32_1, "F32_1"),
     (Attribute::F32_2, "F32_2"),
     (Attribute::F32_3, "F32_3"),
+    (Attribute::F32_4, "F32_4"),
+    (Attribute::F32_5, "F32_5"),
+    (Attribute::F32_6, "F32_6"),
+    (Attribute::F32_7, "F32_7"),
     (Attribute::F32X2_0, "F32X2_0"),
     (Attribute::F32X2_1, "F32X2_1"),
     (Attribute::F32X2_2, "F32X2_2"),
     (Attribute::F32X2_3, "F32X2_3"),
+    (Attribute::F32X2_4, "F32X2_4"),
+    (Attribute::F32X2_5, "F32X2_5"),
+    (Attribute::F32X2_6, "F32X2_6"),
+    (Attribute::F32X2_7, "F32X2_7"),
     (Attribute::F32X3_0, "F32X3_0"),
     (Attribute::F32X3_1, "F32X3_1"),
     (Attribute::F32X3_2, "F32X3_2"),
     (Attribute::F32X3_3, "F32X3_3"),
+    (Attribute::F32X3_4, "F32X3_4"),
+    (Attribute::F32X3_5, "F32X3_5"),
+    (Attribute::F32X3_6, "F32X3_6"),
+    (Attribute::F32X3_7, "F32X3_7"),
     (Attribute::F32X4_0, "F32X4_0"),
     (Attribute::F32X4_1, "F32X4_1"),
     (Attribute::F32X4_2, "F32X4_2"),
     (Attribute::F32X4_3, "F32X4_3"),
+    (Attribute::F32X4_4, "F32X4_4"),
+    (Attribute::F32X4_5, "F32X4_5"),
+    (Attribute::F32X4_6, "F32X4_6"),
+    (Attribute::F32X4_7, "F32X4_7"),
     (Attribute::U32_0, "U32_0"),
     (Attribute::U32_1, "U32_1"),
     (Attribute::U32_2, "U32_2"),
     (Attribute::U32_3, "U32_3"),
+    (Attribute::U32_4, "U32_4"),
+    (Attribute::U32_5, "U32_5"),
+    (Attribute::U32_6, "U32_6"),
+    (Attribute::U32_7, "U32_7"),
     (Attribute::RIBBON_ID, "Ribbon ID"),
 ];
 
@@ -789,7 +809,7 @@ impl ExprOperatorEditor {
 #[derive(Serialize, Deserialize, Clone)]
 pub enum ExprWriterEditor {
     Placeholder,
-    /// A random u32. hanabi 0.19's shaders have no integer random function,
+    /// A random u32. hanabi 0.20's shaders have no integer random function,
     /// so this fails on the GPU (`check_project` reports it); kept loadable.
     RandU32,
     RandFloat,
@@ -823,7 +843,7 @@ pub enum ExprWriterEditor {
     BVec3(BVec3),
     BVec4(BVec4),
     /// A random value of a type, each component in [0, 1) (float types only:
-    /// hanabi 0.19 has no integer or bool random function in its shaders).
+    /// hanabi 0.20 has no integer or bool random function in its shaders).
     Rand(ValueTypeDef),
     /// Seconds since the last simulation step.
     DeltaTime,
@@ -834,7 +854,7 @@ pub enum ExprWriterEditor {
     /// Real (wall-clock) seconds since startup.
     RealTime,
     RealDeltaTime,
-    /// The cutoff of `alpha_mode: Mask`. bevy_hanabi 0.19 writes it as
+    /// The cutoff of `alpha_mode: Mask`. bevy_hanabi 0.20 writes it as
     /// `sim_params.alpha_cutoff`, which does not exist, so any shader using it
     /// fails to compile; `check_project` reports it.
     AlphaCutoff,
@@ -954,7 +974,7 @@ macro_rules! value {
 
 /// The values of the "+" menu besides operators, parameters and properties,
 /// in menu order. `RandU32` is not listed and `AlphaCutoff` is not offered
-/// ([`NOT_OFFERED_VALUES`]): both fail on the GPU with bevy_hanabi 0.19.
+/// ([`NOT_OFFERED_VALUES`]): both fail on the GPU with bevy_hanabi 0.20.
 pub const EXPR_VALUES: [ValueInfo; 29] = [
     value!("Float", "Number", "f32", "A number with a decimal point", || ExprWriterEditor::Float(0.0)),
     value!("I32", "Number", "i32", "A whole number that can be negative (sprite_index is an i32)", || ExprWriterEditor::I32(0)),
@@ -983,11 +1003,11 @@ pub const EXPR_VALUES: [ValueInfo; 29] = [
     value!("RealTime", "Time", "f32", "Real (wall-clock) seconds since the game started; keeps running while paused", || ExprWriterEditor::RealTime),
     value!("RealDeltaTime", "Time", "f32", "Real seconds since the last step", || ExprWriterEditor::RealDeltaTime),
     value!("IsAlive", "Special", "bool", "Whether the particle is still alive (update modifiers only)", || ExprWriterEditor::IsAlive),
-    value!("AlphaCutoff", "Special", "f32", "The Mask blend cutoff. Broken in bevy_hanabi 0.19 (the shader fails to compile); not offered in the editor", || ExprWriterEditor::AlphaCutoff),
+    value!("AlphaCutoff", "Special", "f32", "The Mask blend cutoff. Broken in bevy_hanabi 0.20 (the shader fails to compile); not offered in the editor", || ExprWriterEditor::AlphaCutoff),
     value!("Placeholder", "Special", "f32", "An empty slot (reads 0.0)", || ExprWriterEditor::Placeholder),
 ];
 
-/// [`EXPR_VALUES`] rows the editor menu leaves out because bevy_hanabi 0.19
+/// [`EXPR_VALUES`] rows the editor menu leaves out because bevy_hanabi 0.20
 /// cannot compile them (kept in the table for coverage and loading).
 pub const NOT_OFFERED_VALUES: [&str; 1] = ["AlphaCutoff"];
 

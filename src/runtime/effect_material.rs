@@ -2,14 +2,14 @@
 //! Surface layers use it on overlay copies of the target's meshes, shape
 //! layers on their own meshes; trail and afterimage layers (later) too. It works
 //! on skinned, morphed and plain meshes alike: the vertex shader follows
-//! Bevy's mesh vertex shader (see `src/shaders/omagari_effect.wgsl`).
+//! Bevy's mesh vertex shader (see `src/shaders/omagari_effect.wesl`).
 //!
 //! The shader is embedded in the library (`embedded://omagari/shaders/
-//! omagari_effect.wgsl`), so games need no shader files.
+//! omagari_effect.wesl`), so games need no shader files.
 //!
 //! **Bevy upgrades:** the vertex stage mirrors `bevy_pbr`'s
-//! `render/mesh.wgsl` (+ `skinning.wgsl`, `morph.wgsl`, `mesh_functions.wgsl`,
-//! `forward_io.wgsl`); compare them after an upgrade.
+//! `render/mesh.wesl` (+ `skinning.wesl`, `morph.wesl`, `mesh_functions.wesl`,
+//! `forward_io.wesl`); compare them after an upgrade.
 
 use std::path::{Path, PathBuf};
 
@@ -23,17 +23,17 @@ use bevy::shader::{Shader, ShaderRef};
 use crate::format::{AxisDef, ChannelDef, EffectBlendDef, EffectValues, NoiseMappingDef, NoiseValues};
 
 /// Asset path of the embedded shader.
-pub const EFFECT_SHADER_PATH: &str = "embedded://omagari/shaders/omagari_effect.wgsl";
+pub const EFFECT_SHADER_PATH: &str = "embedded://omagari/shaders/omagari_effect.wesl";
 
 /// The shader source (also used by the WGSL validation test).
-pub const EFFECT_SHADER_SOURCE: &str = include_str!("../shaders/omagari_effect.wgsl");
+pub const EFFECT_SHADER_SOURCE: &str = include_str!("../shaders/omagari_effect.wesl");
 
 /// Asset path of the shared vertex stage (the `omagari::vertex` shader
 /// library imported by the effect and distortion shaders).
-pub const VERTEX_SHADER_LIBRARY_PATH: &str = "embedded://omagari/shaders/omagari_vertex.wgsl";
+pub const VERTEX_SHADER_LIBRARY_PATH: &str = "embedded://omagari/shaders/omagari_vertex.wesl";
 
 /// The shared vertex stage's source.
-pub const VERTEX_SHADER_LIBRARY_SOURCE: &str = include_str!("../shaders/omagari_vertex.wgsl");
+pub const VERTEX_SHADER_LIBRARY_SOURCE: &str = include_str!("../shaders/omagari_vertex.wesl");
 
 /// Keeps the `omagari::vertex` shader library loaded (Bevy resolves named
 /// shader imports from loaded shaders only).
@@ -318,16 +318,16 @@ impl Material for OmagariEffectMaterial {
 /// asset type (headless tests).
 pub(crate) fn build(app: &mut App) {
     if let Some(registry) = app.world().get_resource::<EmbeddedAssetRegistry>() {
-        let full_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/shaders/omagari_effect.wgsl");
+        let full_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/shaders/omagari_effect.wesl");
         registry.insert_asset(
             full_path,
-            Path::new("omagari/shaders/omagari_effect.wgsl"),
+            Path::new("omagari/shaders/omagari_effect.wesl"),
             EFFECT_SHADER_SOURCE.as_bytes(),
         );
-        let full_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/shaders/omagari_vertex.wgsl");
+        let full_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/shaders/omagari_vertex.wesl");
         registry.insert_asset(
             full_path,
-            Path::new("omagari/shaders/omagari_vertex.wgsl"),
+            Path::new("omagari/shaders/omagari_vertex.wesl"),
             VERTEX_SHADER_LIBRARY_SOURCE.as_bytes(),
         );
     }

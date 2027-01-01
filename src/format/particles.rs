@@ -147,10 +147,8 @@ impl EffectEditor {
             update_modifiers.push(m.produce(&writer));
         }
 
-        let texture_slot = writer.lit(0u32).expr();
-
         let (mut module, _) = writer.finish();
-        module.add_texture_slot("color");
+        module.add_texture_slot("color", SlotDimension::D2);
 
         let mut e = EffectAsset::new(self.capacity, self.spawner_settings, module)
             .with_alpha_mode(bevy_hanabi::AlphaMode::Blend)
@@ -212,7 +210,7 @@ impl EffectEditor {
         }
 
         e.render(ParticleTextureModifier {
-            texture_slot,
+            texture_slot: 0,
             sample_mapping: ImageSampleMapping::ModulateOpacityFromR,
         })
         .render(OrientModifier::new(OrientMode::AlongVelocity))
@@ -506,7 +504,7 @@ impl RenderModifierEditor {
         match self {
             RenderModifierEditor::SizeOverLifetime(m) => Box::new(m.produce()),
             RenderModifierEditor::ColorOverLifetime(m) => Box::new(m.produce()),
-            RenderModifierEditor::ParticleTexture(m) => Box::new(m.produce(writer)),
+            RenderModifierEditor::ParticleTexture(m) => Box::new(m.produce()),
             RenderModifierEditor::Orient(m) => Box::new(m.produce(writer)),
             RenderModifierEditor::SetColor(m) => Box::new(m.produce()),
             RenderModifierEditor::SetSize(m) => Box::new(m.produce()),
@@ -700,7 +698,7 @@ impl ParticleEffectDef {
             warnings.push(format!("[{}] {}", name, warning));
         }
         if uses_texture {
-            module.add_texture_slot(PARTICLE_TEXTURE_SLOT);
+            module.add_texture_slot(PARTICLE_TEXTURE_SLOT, SlotDimension::D2);
         }
 
         let mut e = EffectAsset::new(self.capacity, self.spawner.to_settings(), module)
@@ -815,7 +813,7 @@ impl ParticleEffectDef {
     }
 
     /// Whether bevy_hanabi draws the layer as ribbons: an init modifier sets
-    /// `ribbon_id` (bevy_hanabi 0.19 links by that attribute alone; the old
+    /// `ribbon_id` (bevy_hanabi 0.20 links by that attribute alone; the old
     /// `prev` / `next` attributes no longer do anything).
     pub fn is_ribbon(&self) -> bool {
         self.ribbon_id().is_some()

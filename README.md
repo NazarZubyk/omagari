@@ -1,6 +1,6 @@
 # OMAGARI
 
-A visual effects editor and runtime for [Bevy](https://bevyengine.org) 0.19, built on [bevy_hanabi](https://github.com/djeedai/bevy_hanabi) GPU particles. Make effects in the editor, by hand or with Claude, and play them in your own Bevy game.
+A visual effects editor and runtime for [Bevy](https://bevyengine.org) 0.20, built on [bevy_hanabi](https://github.com/djeedai/bevy_hanabi) GPU particles. Make effects in the editor, by hand or with Claude, and play them in your own Bevy game.
 
 ![firework](https://raw.githubusercontent.com/hexroll/omagari/refs/heads/master/images/fireworks.gif)
 
@@ -78,7 +78,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 }
 ```
 
-with `omagari = { git = "https://github.com/NazarZubyk/omagari", branch = "master" }` and `bevy_hanabi = "0.19"` in `Cargo.toml`. A complete program: `cargo run --release --example game_integration`.
+with `omagari = { git = "https://github.com/NazarZubyk/omagari", branch = "master" }` and `bevy_hanabi = "0.20"` in `Cargo.toml`. A complete program: `cargo run --release --example game_integration`.
 
 ## Documentation
 
@@ -98,6 +98,7 @@ with `omagari = { git = "https://github.com/NazarZubyk/omagari", branch = "maste
 
 | `Omagari`    | `bevy_hanabi` | `bevy` | Notes |
 | :--          | :--           | :--    | :--   |
+| `0.20`       | `0.20`        | `0.20` | This fork; shaders ported to WESL |
 | `0.19`       | `0.19`        | `0.19` | This fork, AI-assisted upgrade; VFX packages and the seven layer kinds |
 | `0.17`       | `0.17`        | `0.17` | Upstream |
 | `0.16`       | `0.16`        | `0.16` | Upstream |

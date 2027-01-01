@@ -312,7 +312,7 @@ fn types_text(args: &[Val]) -> String {
 /// Why an integer or bool `Rand` cannot be used.
 fn int_rand_error(what: &str) -> String {
     format!(
-        "{} is not available: bevy_hanabi 0.19's shaders only have float random functions, so the shader fails on the GPU; use e.g. Operator(Cast(Operator(Multiply(RandFloat, Float(10.0))), U32))",
+        "{} is not available: bevy_hanabi 0.20's shaders only have float random functions, so the shader fails on the GPU; use e.g. Operator(Cast(Operator(Multiply(RandFloat, Float(10.0))), U32))",
         what
     )
 }
@@ -355,11 +355,11 @@ fn eval(e: &ExprWriterEditor, env: &mut Env) -> Result<Val, String> {
         // The simulation clock: simulation, virtual and real time agree.
         E::Time | E::VirtualTime | E::RealTime => Val::F(env.time),
         E::DeltaTime | E::VirtualDeltaTime | E::RealDeltaTime => Val::F(DT),
-        // bevy_hanabi 0.19 writes `sim_params.alpha_cutoff`, which does not
+        // bevy_hanabi 0.20 writes `sim_params.alpha_cutoff`, which does not
         // exist: the shader fails to compile wherever it is used.
         E::AlphaCutoff => {
             return Err(
-                "AlphaCutoff does not work in bevy_hanabi 0.19 (its shader reads sim_params.alpha_cutoff, which does not exist, so the layer fails to compile on the GPU); use the Mask cutoff number instead".into(),
+                "AlphaCutoff does not work in bevy_hanabi 0.20 (its shader reads sim_params.alpha_cutoff, which does not exist, so the layer fails to compile on the GPU); use the Mask cutoff number instead".into(),
             )
         }
         E::IsAlive => match env.ctx {
@@ -4817,7 +4817,7 @@ mod tests {
         assert!(v("Rand(U32)").unwrap_err().contains("only have float random functions"));
         assert!(v("IsAlive").unwrap_err().contains("update modifiers"));
         assert_eq!(env_eval("IsAlive", Ctx::Update), Ok(Val::B(true)));
-        assert!(v("AlphaCutoff").unwrap_err().contains("does not work in bevy_hanabi 0.19"));
+        assert!(v("AlphaCutoff").unwrap_err().contains("does not work in bevy_hanabi 0.20"));
         assert!(v("Operator(Asin(Float(1.5)))").unwrap_err().contains("outside -1..1"));
         assert!(v("Operator(Asin(Operator(Multiply(RandFloat, Float(1.5)))))").is_ok(), "not a constant");
         assert!(v("Operator(Uniform(Float(0.0), Param(\"x\")))").is_err());

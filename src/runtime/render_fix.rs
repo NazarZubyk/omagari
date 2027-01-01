@@ -1,9 +1,9 @@
-//! Workaround for a bevy_hanabi 0.19 crash with opaque particles.
+//! Workaround for a bevy_hanabi 0.20 crash with opaque particles.
 //!
 //! Effects with `AlphaMode::Opaque` / `Mask` are drawn in Bevy's binned 3D
 //! phases (`Opaque3d`, `AlphaMask3d`). Since Bevy 0.16 those phases are
 //! retained across frames and an item must be removed explicitly when it
-//! stops being drawn. bevy_hanabi 0.19 re-adds its effects every frame with a
+//! stops being drawn. bevy_hanabi 0.20 re-adds its effects every frame with a
 //! fresh render-world draw entity but never removes an effect that went away,
 //! so after such an effect is despawned (stopped, finished, replaced) the
 //! phase still holds its old draw entity and hanabi's draw function panics

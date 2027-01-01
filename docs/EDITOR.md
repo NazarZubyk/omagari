@@ -207,7 +207,7 @@ A **particle layer** is one bevy_hanabi GPU particle effect: sparks, smoke, fire
 - **✨ PRESETS**: ribbons ("magic streaks", "swirl around the target", "streak behind the emitter") and mesh particles ("debris burst", "glowing shards").
 - **Ribbons**: particles with the same `ribbon_id` are drawn as one strip (bevy_hanabi's GPU ribbons). A weapon's swing arc is better as a [trail](#trail).
 - **Mesh particles** are drawn **unlit**, one flat colour per particle (a bevy_hanabi limit): vary the colour per particle; use Opaque for solid debris or Add for glowing shards.
-- **Limits** (bevy_hanabi 0.19): random values at render time are the same for every particle; integer random values and some operators (`Asin` / `Acos` of a constant outside −1..1) do not compile; the checks report these.
+- **Limits** (bevy_hanabi 0.20): random values at render time are the same for every particle; integer random values and some operators (`Asin` / `Acos` of a constant outside −1..1) do not compile; the checks report these.
 
 The authoring guide ([CLAUDE_VFX_GUIDE.md](CLAUDE_VFX_GUIDE.md), sections "spawner", "modifiers", "expressions", "attributes", "render") explains every modifier and expression.
 

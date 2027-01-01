@@ -1,6 +1,6 @@
 [package]
 name = "omagari"
-version = "0.19.0"
+version = "0.20.0"
 edition = "2024"
 
 [dependencies]
@@ -10,10 +10,10 @@ ron = "0.10"
 # Reports fields of project files the format does not know (typos) as
 # warnings instead of ignoring them silently.
 serde_ignored = "0.1"
-bevy = { version = "0.19.1" }
-bevy_hanabi = { version = "0.19", features = ["3d"] }
-bevy_egui = { version = "0.42", optional = true }
-bevy_panorbit_camera = { version = "0.35", optional = true }
+bevy = { version = "0.20.1" }
+bevy_hanabi = { version = "0.20", features = ["3d"] }
+bevy_egui = { version = "0.43", optional = true }
+bevy_panorbit_camera = { version = "0.36", optional = true }
 regex = { version = "1.11.1", optional = true }
 serde_json = { version = "1", optional = true }
 # Editor only: decoding textures for previews and channel extraction (the
@@ -29,7 +29,7 @@ gltf = { version = "1.4", default-features = false, features = ["names", "utils"
 [dev-dependencies]
 # WGSL validation of the effect shader in a test (the version and features
 # Bevy's renderer already builds).
-naga = { version = "29", features = ["wgsl-in"] }
+naga = { version = "30", features = ["wgsl-in"] }
 
 [features]
 # `bevy/jpeg`: the editor imports and previews JPG textures. Games that use

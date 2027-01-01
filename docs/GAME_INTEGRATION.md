@@ -1,6 +1,6 @@
 # Using Omagari effects in your game
 
-This page shows how to play effects made in the Omagari editor in your own Bevy 0.19 game. The `omagari` crate (the library, without the `editor` feature) loads the editor's exported **packages** (`*.vfx.ron`) and plays them on any entity.
+This page shows how to play effects made in the Omagari editor in your own Bevy 0.20 game. The `omagari` crate (the library, without the `editor` feature) loads the editor's exported **packages** (`*.vfx.ron`) and plays them on any entity.
 
 A complete, runnable program is in [`examples/game_integration.rs`](../examples/game_integration.rs). It needs no model files: a capsule "hero" runs in a circle, swings a box "sword", gets poisoned, has a shield, makes ripples and hit flashes:
 
@@ -43,14 +43,14 @@ Omagari is not on crates.io. Add it from git (or from a local path) **without** 
 
 ```toml
 [dependencies]
-bevy = "0.19.1"
-bevy_hanabi = "0.19"
+bevy = "0.20.1"
+bevy_hanabi = "0.20"
 omagari = { git = "https://github.com/NazarZubyk/omagari", branch = "master" }
 # or, with a local clone:
 # omagari = { path = "../omagari" }
 ```
 
-`bevy_hanabi` must be the same version Omagari uses (0.19), or Bevy sees two different `HanabiPlugin`s. Omagari's library has no other heavy dependencies (no egui, no file dialogs).
+`bevy_hanabi` must be the same version Omagari uses (0.20), or Bevy sees two different `HanabiPlugin`s. Omagari's library has no other heavy dependencies (no egui, no file dialogs).
 
 ## 2. Add the plugins
 
@@ -73,7 +73,7 @@ fn main() {
 
 Effects use HDR colours (values above 1.0) for glow. The camera needs `Hdr` and `Bloom` for them to glow; without them bright colours are just clipped to white.
 
-**Distortion layers** (heat haze, shockwave ripples) also need Bevy's screen-space transmission: a copy of the screen that the distortion bends. Every `Camera3d` in Bevy 0.19 already has `ScreenSpaceTransmission { steps: 1, .. }`; keep `steps` above 0. `omagari::distortion_camera()` adds both `Hdr` and the transmission settings:
+**Distortion layers** (heat haze, shockwave ripples) also need Bevy's screen-space transmission: a copy of the screen that the distortion bends. Since Bevy 0.20 a camera has it only when you add it (without it distortion layers draw nothing). `omagari::distortion_camera()` adds both `Hdr` and the transmission settings:
 
 ```rust
 use bevy::post_process::bloom::Bloom;
@@ -454,7 +454,7 @@ You can insert or change the resource before or after adding the plugin, or at a
 ## 12. Textures and meshes
 
 - Each texture loads with the settings the package gives it (wrap, colour space, filter); your game passes nothing.
-- **PNG** works with Bevy's default features. **JPG** needs Bevy's `jpeg` feature in your game: `bevy = { version = "0.19.1", features = ["jpeg"] }`. **KTX2** works with Bevy's `ktx2` feature (part of the default `3d` feature).
+- **PNG** works with Bevy's default features. **JPG** needs Bevy's `jpeg` feature in your game: `bevy = { version = "0.20.1", features = ["jpeg"] }`. **KTX2** works with Bevy's `ktx2` feature (part of the default `3d` feature).
 - **Mesh particles** with a mesh asset load `<file>.glb#Mesh<i>/Primitive<j>` through Bevy's glTF loader (part of `DefaultPlugins`). Ship the `.glb` with your game.
 - A texture or mesh that does not exist logs Bevy's asset error; the layer plays without it.
 

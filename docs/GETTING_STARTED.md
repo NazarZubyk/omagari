@@ -13,7 +13,7 @@ This page takes you from a fresh clone to an effect playing in your own game.
 ## 1. Install
 
 - **Rust**: a recent stable toolchain from [rustup.rs](https://rustup.rs) (`rustup update` if you already have one). Omagari uses the 2024 edition.
-- **A GPU** that runs Bevy 0.19 (Vulkan, Metal or DX12).
+- **A GPU** that runs Bevy 0.20 (Vulkan, Metal or DX12).
 - **Windows**: nothing else.
 - **Linux**: Bevy's system libraries (ALSA, udev, X11 / Wayland development packages); see Bevy's [Linux dependencies](https://github.com/bevyengine/bevy/blob/main/docs/linux_dependencies.md). The file dialog of the ASSETS tab uses the XDG desktop portal.
 - **macOS**: Xcode's command line tools.
@@ -106,7 +106,7 @@ From here, add more layers with **➕ ADD** in the LAYERS list (a flash of light
 
 ## 6. Export it and play it in your game
 
-**EXPORT** (Ctrl+E) writes `my_sparks.vfx.ron` to `<game assets>/vfx/` (or `exported_effects/` without a game folder). In your game (Bevy 0.19):
+**EXPORT** (Ctrl+E) writes `my_sparks.vfx.ron` to `<game assets>/vfx/` (or `exported_effects/` without a game folder). In your game (Bevy 0.20):
 
 ```rust
 use bevy::prelude::*;
@@ -127,7 +127,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 }
 ```
 
-with `omagari = { git = "https://github.com/NazarZubyk/omagari", branch = "master" }` and `bevy_hanabi = "0.19"` in your `Cargo.toml`. If you made it an `OnTrigger("hit")` layer, keep an instance on a character (`spawn_vfx`) and call `vfx.trigger_at(instance, "hit", TriggerArgs::at(point))`.
+with `omagari = { git = "https://github.com/NazarZubyk/omagari", branch = "master" }` and `bevy_hanabi = "0.20"` in your `Cargo.toml`. If you made it an `OnTrigger("hit")` layer, keep an instance on a character (`spawn_vfx`) and call `vfx.trigger_at(instance, "hit", TriggerArgs::at(point))`.
 
 [GAME_INTEGRATION.md](GAME_INTEGRATION.md) explains all of it; `cargo run --release --example game_integration` runs a complete example.
 

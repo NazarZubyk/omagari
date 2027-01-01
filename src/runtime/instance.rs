@@ -927,7 +927,7 @@ pub(crate) fn finish_instances(
 /// to sockets are not its children) and sends [`VfxFinished`] if the instance
 /// did not finish normally (target despawned, despawned by other code).
 pub(crate) fn on_instance_removed(
-    removed: On<Remove, VfxInstance>,
+    removed: On<Remove<VfxInstance>>,
     mut commands: Commands,
     instances: Query<&VfxInstance>,
     mut finished: MessageWriter<VfxFinished>,
@@ -962,7 +962,7 @@ pub(crate) fn on_instance_removed(
 /// node it was attached to was despawned with a weapon), the instance
 /// rebuilds its layers.
 pub(crate) fn on_layer_removed(
-    removed: On<Remove, VfxLayer>,
+    removed: On<Remove<VfxLayer>>,
     layers: Query<&VfxLayer>,
     mut instances: Query<&mut VfxInstance>,
 ) {

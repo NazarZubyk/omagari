@@ -6,12 +6,13 @@
 //! [`Material::reads_view_transmission_texture`] is true and whose alpha mode
 //! is opaque is drawn in Bevy's `Transmissive3d` phase (after opaque, before
 //! transparent); Bevy makes the copy only while such a material is drawn,
-//! so a hidden distortion layer costs nothing. Every `Camera3d` has
-//! `ScreenSpaceTransmission { steps: 1, .. }` by default (a required
-//! component); `steps: 0` turns the copy off and distortion with it.
+//! so a hidden distortion layer costs nothing. The camera must have
+//! `ScreenSpaceTransmission` with `steps` above 0 (opt-in since Bevy 0.20,
+//! see [`super::distortion::distortion_camera`]); without it the shader
+//! discards every pixel.
 //!
 //! The shader outputs the copy sampled at the pixel plus an offset from
-//! scrolling noise (`src/shaders/omagari_distortion.wgsl`), writes no depth
+//! scrolling noise (`src/shaders/omagari_distortion.wesl`), writes no depth
 //! (particles behind the volume still draw), and where its weight is 0 the
 //! output equals what was there. Limits: the copy holds opaque geometry only,
 //! so transparent particles and Omagari's transparent overlays behind the
@@ -31,10 +32,10 @@ use super::effect_material::DEPTH_PUSH;
 use crate::format::{ChannelDef, NoiseMappingDef};
 
 /// Asset path of the embedded distortion shader.
-pub const DISTORTION_SHADER_PATH: &str = "embedded://omagari/shaders/omagari_distortion.wgsl";
+pub const DISTORTION_SHADER_PATH: &str = "embedded://omagari/shaders/omagari_distortion.wesl";
 
 /// The distortion shader source (also used by the WGSL validation test).
-pub const DISTORTION_SHADER_SOURCE: &str = include_str!("../shaders/omagari_distortion.wgsl");
+pub const DISTORTION_SHADER_SOURCE: &str = include_str!("../shaders/omagari_distortion.wesl");
 
 /// The uniform block of the distortion shader (`OmagariDistortion` in the
 /// WGSL). Eight `vec4`s, 128 bytes, no padding.
@@ -246,10 +247,10 @@ impl Material for OmagariDistortionMaterial {
 /// when PBR rendering is present, else only the asset type).
 pub(crate) fn build(app: &mut App) {
     if let Some(registry) = app.world().get_resource::<EmbeddedAssetRegistry>() {
-        let full_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/shaders/omagari_distortion.wgsl");
+        let full_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/shaders/omagari_distortion.wesl");
         registry.insert_asset(
             full_path,
-            Path::new("omagari/shaders/omagari_distortion.wgsl"),
+            Path::new("omagari/shaders/omagari_distortion.wesl"),
             DISTORTION_SHADER_SOURCE.as_bytes(),
         );
     }

@@ -4,21 +4,20 @@
 // joints). Rust side:
 // `src/runtime/effect_material.rs` (`OmagariEffectMaterial`, `EffectUniforms`).
 //
-// BEVY UPGRADES: the vertex stage lives in `omagari_vertex.wgsl` (the
-// `omagari::vertex` library, shared with the distortion shader); it mirrors
+// BEVY UPGRADES: the vertex stage lives in `omagari_vertex.wesl` (the
+// `omagari::shaders::omagari_vertex` library, shared with the distortion shader); it mirrors
 // bevy_pbr's mesh vertex shader, see the notes there. The fragment stage only
 // uses `mesh_view_bindings::{view, globals}` and
 // `bevy_core_pipeline::tonemapping` (non-HDR cameras).
 
-#import bevy_pbr::{
-    forward_io::Vertex,
+import bevy_pbr::render::{
+    forward_io::{Vertex, decompress_vertex},
     mesh_view_bindings::{view, globals},
-}
-#import omagari::vertex::{EffectVertexOutput, VertexInputs, effect_vertex, direction_to_camera, sample_mapped, pick_channel}
+};
+import omagari::shaders::omagari_vertex::{EffectVertexOutput, VertexInputs, effect_vertex, direction_to_camera, sample_mapped, pick_channel};
 
-#ifdef TONEMAP_IN_SHADER
-#import bevy_core_pipeline::tonemapping::tone_mapping
-#endif
+@if(TONEMAP_IN_SHADER)
+import bevy_core_pipeline::tonemapping::tone_mapping;
 
 // `EffectUniforms` (16 × vec4, same order).
 struct OmagariEffect {
@@ -51,13 +50,13 @@ struct OmagariEffect {
     shape: vec4<f32>,
 }
 
-@group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> material: OmagariEffect;
-@group(#{MATERIAL_BIND_GROUP}) @binding(1) var noise_a_texture: texture_2d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(2) var noise_a_sampler: sampler;
-@group(#{MATERIAL_BIND_GROUP}) @binding(3) var noise_b_texture: texture_2d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(4) var noise_b_sampler: sampler;
-@group(#{MATERIAL_BIND_GROUP}) @binding(5) var mask_texture: texture_2d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(6) var mask_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> material: OmagariEffect;
+@group(constants::MATERIAL_BIND_GROUP) @binding(1) var noise_a_texture: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(2) var noise_a_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(3) var noise_b_texture: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(4) var noise_b_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(5) var mask_texture: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(6) var mask_sampler: sampler;
 
 @vertex
 fn vertex(vertex_no_morph: Vertex) -> EffectVertexOutput {
@@ -69,7 +68,7 @@ fn vertex(vertex_no_morph: Vertex) -> EffectVertexOutput {
         material.fill_range.z,
     );
     var out = effect_vertex(vertex_no_morph, inputs);
-    let rest = vertex_no_morph.position;
+    let rest = decompress_vertex(vertex_no_morph, vertex_no_morph.instance_index).position;
     out.fill_coord = (dot(rest, material.fill_axis.xyz) - material.fill_range.x) / max(material.fill_range.y, 0.0001);
     // Fill along the mesh's U or V coordinate (0..1).
     if material.fill_axis.w > 1.5 {
@@ -175,13 +174,11 @@ fn fragment(in: EffectVertexOutput) -> @location(0) vec4<f32> {
     }
 
     var out = vec4<f32>(rgb, alpha);
-#ifdef BLEND_PREMULTIPLIED_ALPHA
     // `AlphaMode::Add` (Bevy maps it to premultiplied blending): colour ×
     // alpha added, alpha 0 so the background is kept.
+@if(BLEND_PREMULTIPLIED_ALPHA)
     out = vec4<f32>(rgb * alpha, 0.0);
-#endif
-#ifdef TONEMAP_IN_SHADER
+@if(TONEMAP_IN_SHADER)
     out = tone_mapping(out, view.color_grading);
-#endif
     return out;
 }

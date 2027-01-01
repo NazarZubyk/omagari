@@ -11,16 +11,19 @@
 // pixel plus an offset from scrolling noise. Where the weight is 0 the output
 // equals what was there, so the volume's edges are invisible.
 //
-// BEVY UPGRADES: the vertex stage is `omagari::vertex` (see
-// `omagari_vertex.wgsl`); this file uses `mesh_view_bindings::{view, globals,
-// view_transmission_texture, view_transmission_sampler}` (bevy_pbr 0.19.1
-// `render/mesh_view_bindings.wgsl`, bindings 24 / 25).
+// BEVY UPGRADES: the vertex stage is `omagari::shaders::omagari_vertex` (see
+// `omagari_vertex.wesl`); this file uses `mesh_view_bindings::{view, globals,
+// view_transmission_texture, view_transmission_sampler}` (bevy_pbr 0.20.1
+// `render/mesh_view_bindings.wesl`, bindings 24 / 25, present only with the
+// shader def VIEW_TRANSMISSION_TEXTURE).
 
-#import bevy_pbr::{
+import bevy_pbr::render::{
     forward_io::Vertex,
-    mesh_view_bindings::{view, globals, view_transmission_texture, view_transmission_sampler},
-}
-#import omagari::vertex::{EffectVertexOutput, VertexInputs, effect_vertex, direction_to_camera, sample_mapped, pick_channel}
+    mesh_view_bindings::{view, globals},
+};
+@if(VIEW_TRANSMISSION_TEXTURE)
+import bevy_pbr::render::mesh_view_bindings::{view_transmission_texture, view_transmission_sampler};
+import omagari::shaders::omagari_vertex::{EffectVertexOutput, VertexInputs, effect_vertex, direction_to_camera, sample_mapped, pick_channel};
 
 // `DistortionUniforms` (8 × vec4, same order).
 struct OmagariDistortion {
@@ -44,11 +47,11 @@ struct OmagariDistortion {
     extra: vec4<f32>,
 }
 
-@group(#{MATERIAL_BIND_GROUP}) @binding(0) var<uniform> material: OmagariDistortion;
-@group(#{MATERIAL_BIND_GROUP}) @binding(1) var noise_a_texture: texture_2d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(2) var noise_a_sampler: sampler;
-@group(#{MATERIAL_BIND_GROUP}) @binding(3) var noise_b_texture: texture_2d<f32>;
-@group(#{MATERIAL_BIND_GROUP}) @binding(4) var noise_b_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var<uniform> material: OmagariDistortion;
+@group(constants::MATERIAL_BIND_GROUP) @binding(1) var noise_a_texture: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(2) var noise_a_sampler: sampler;
+@group(constants::MATERIAL_BIND_GROUP) @binding(3) var noise_b_texture: texture_2d<f32>;
+@group(constants::MATERIAL_BIND_GROUP) @binding(4) var noise_b_sampler: sampler;
 
 @vertex
 fn vertex(vertex_no_morph: Vertex) -> EffectVertexOutput {
@@ -78,6 +81,15 @@ fn noise_offset(
     return vec2<f32>(x, y) * settings.w;
 }
 
+// A camera without `ScreenSpaceTransmission` (opt-in since Bevy 0.20) has no
+// copy to bend, and Bevy draws the material in the opaque phase: draw nothing.
+@if(!VIEW_TRANSMISSION_TEXTURE)
+@fragment
+fn fragment(in: EffectVertexOutput) -> @location(0) vec4<f32> {
+    discard;
+}
+
+@if(VIEW_TRANSMISSION_TEXTURE)
 @fragment
 fn fragment(in: EffectVertexOutput) -> @location(0) vec4<f32> {
     let time = globals.time;

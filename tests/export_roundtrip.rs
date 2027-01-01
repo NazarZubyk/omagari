@@ -15,9 +15,8 @@ fn sample_effect(name: &str) -> EffectAsset {
         dimension: ShapeDimension::Surface,
     };
     let accel = AccelModifier::new(writer.lit(Vec3::new(0.0, -3.0, 0.0)).expr());
-    let texture_slot = writer.lit(0u32).expr();
     let mut module = writer.finish();
-    module.add_texture_slot("color");
+    module.add_texture_slot("color", SlotDimension::D2);
 
     let mut gradient = bevy_hanabi::Gradient::new();
     gradient.add_key(0.0, Vec4::ONE);
@@ -31,7 +30,7 @@ fn sample_effect(name: &str) -> EffectAsset {
         .update(accel)
         .render(ColorOverLifetimeModifier::new(gradient))
         .render(ParticleTextureModifier {
-            texture_slot,
+            texture_slot: 0,
             sample_mapping: ImageSampleMapping::ModulateOpacityFromR,
         })
         .render(OrientModifier::new(OrientMode::AlongVelocity))
@@ -73,4 +72,25 @@ fn exported_project_round_trips() {
 
     // Saving the loaded project again must give the exact same file.
     assert_eq!(loaded.to_ron_string(&registry).unwrap(), saved);
+}
+
+/// Exports of Omagari 0.19 stored the texture slot as an expression handle and
+/// the slots without a dimension (bevy_hanabi 0.19); they are converted.
+#[test]
+fn exports_of_omagari_0_19_still_load() {
+    let app_registry = AppTypeRegistry::new_with_derived_types();
+    register_modifiers(&app_registry);
+    omagari::register_missing_hanabi_modifiers(&app_registry);
+    let registry = app_registry.read();
+
+    let old = include_str!("../vfx/sparksTest.hanabi.ron");
+    assert!(old.contains("texture_slot: \"#"), "the file is a 0.19 export");
+    let loaded = ExportedProject::from_ron_bytes(old.as_bytes(), &registry).unwrap();
+    assert!(!loaded.effects.is_empty());
+    for effect in &loaded.effects {
+        let layout = &effect.effect_asset.module().texture_layout().layout;
+        assert_eq!(layout.len(), 1, "{}", effect.name);
+        assert_eq!(layout[0].name, "color");
+        assert_eq!(layout[0].dimension, SlotDimension::D2);
+    }
 }

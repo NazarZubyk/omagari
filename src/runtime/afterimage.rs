@@ -393,7 +393,7 @@ pub(crate) fn snapshot_afterimages(
 /// When an afterimage layer goes away, its ghosts go too (they are not its
 /// children).
 pub(crate) fn on_afterimage_layer_removed(
-    removed: On<Remove, VfxAfterimageLayer>,
+    removed: On<Remove<VfxAfterimageLayer>>,
     mut commands: Commands,
     states: Query<&AfterimageLayerState>,
 ) {

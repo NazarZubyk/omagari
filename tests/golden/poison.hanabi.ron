@@ -106,7 +106,7 @@
                     },
                     {
                         "bevy_hanabi::modifier::output::ParticleTextureModifier": (
-                            texture_slot: "#22",
+                            texture_slot: 0,
                             sample_mapping: ModulateOpacityFromR,
                         ),
                     },
@@ -162,13 +162,13 @@
                         ),
                         Literal(Vector(Vec3((0.0, 0.25, 0.0)))),
                         Literal(Scalar(Float(0.6))),
-                        Literal(Scalar(Uint(0))),
                     ],
                     properties: [],
                     texture_layout: (
                         layout: [
                             (
                                 name: "color",
+                                dimension: r#2d,
                             ),
                         ],
                     ),
@@ -271,7 +271,7 @@
                     },
                     {
                         "bevy_hanabi::modifier::output::ParticleTextureModifier": (
-                            texture_slot: "#37",
+                            texture_slot: 0,
                             sample_mapping: ModulateOpacityFromR,
                         ),
                     },
@@ -372,13 +372,13 @@
                             third: "#34",
                         ),
                         Literal(Scalar(Float(1.0))),
-                        Literal(Scalar(Uint(0))),
                     ],
                     properties: [],
                     texture_layout: (
                         layout: [
                             (
                                 name: "color",
+                                dimension: r#2d,
                             ),
                         ],
                     ),
@@ -476,7 +476,7 @@
                     },
                     {
                         "bevy_hanabi::modifier::output::ParticleTextureModifier": (
-                            texture_slot: "#18",
+                            texture_slot: 0,
                             sample_mapping: ModulateOpacityFromR,
                         ),
                     },
@@ -524,13 +524,13 @@
                         Literal(Scalar(Float(0.36))),
                         Literal(Vector(Vec3((0.0, -0.3, 0.0)))),
                         Literal(Vector(Vec3((0.0, -6.0, 0.0)))),
-                        Literal(Scalar(Uint(0))),
                     ],
                     properties: [],
                     texture_layout: (
                         layout: [
                             (
                                 name: "color",
+                                dimension: r#2d,
                             ),
                         ],
                     ),

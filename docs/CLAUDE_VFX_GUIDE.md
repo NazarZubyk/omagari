@@ -251,12 +251,12 @@ Order matters: set the position before a velocity modifier that reads it. Positi
 | `I32(-2)`, `Bool(true)` | i32, bool | literals |
 | `Vec2((x, y))`, `IVec3((1, 2, 3))`, `UVec2((1, 2))`, `BVec3((true, false, true))` | vec2, ivec2..4, uvec2..4, bvec2..4 | vector literals of every type |
 | `Rand(Vec2)` | the type | random in [0, 1) per component; **float types only** (`F32`, `Vec2`, `Vec3`, `Vec4`) |
-| `RandU32` | — | **an error**: bevy_hanabi 0.19's shaders have no integer random function; use `Operator(Cast(Operator(Multiply(RandFloat, Float(10.0))), U32))` |
+| `RandU32` | — | **an error**: bevy_hanabi 0.20's shaders have no integer random function; use `Operator(Cast(Operator(Multiply(RandFloat, Float(10.0))), U32))` |
 | `Time` | f32 | effect time in seconds |
 | `DeltaTime` | f32 | seconds since the last simulation step |
 | `VirtualTime`, `VirtualDeltaTime`, `RealTime`, `RealDeltaTime` | f32 | the game's virtual clock (pausable) and the real clock |
 | `IsAlive` | bool | whether the particle is alive; **update modifiers only** |
-| `AlphaCutoff` | — | **an error**: broken in bevy_hanabi 0.19 (the shader fails to compile) |
+| `AlphaCutoff` | — | **an error**: broken in bevy_hanabi 0.20 (the shader fails to compile) |
 | `Age` | f32 | the particle's age (same as `Operator(Attr("age"))`) |
 | `Placeholder` | f32 | empty slot, evaluates to 0.0; never leave one |
 | `Operator(Add(a, b))`, `Operator(Subtract(a, b))`, `Operator(Multiply(a, b))` | same as inputs | same types, or a vector with an f32 (`vec3 * f32`) |
@@ -321,13 +321,13 @@ Useful building blocks:
 | `"color"` | u32 | white | Packed RGBA 0–1; build with `Pack4x8UNorm`. |
 | `"hdr_color"` | vec4 | (1,1,1,1) | Unpacked color, may go above 1 (glow). |
 | `"alpha"` | f32 | 1.0 | |
-| `"f32_0"`…`"f32_3"`, `"f32x2_0"`…, `"f32x3_0"`…, `"f32x4_0"`…, `"u32_0"`…`"u32_3"` | various | 0 | Free slots, e.g. to pass data to children with `ParentAttr`. |
+| `"f32_0"`…`"f32_7"`, `"f32x2_0"`…, `"f32x3_0"`…, `"f32x4_0"`…, `"u32_0"`…`"u32_7"` | various | 0 | Free slots, e.g. to pass data to children with `ParentAttr`. |
 | `"sprite_index"` | i32 | 0 | The frame a `Flipbook` draws; set it with a `Cast(..., I32)` (section "render"). |
 | `"ribbon_id"` | u32 | 0 | Particles with the same id are drawn as one ribbon (section "ribbons"). |
 | `"particle_counter"` | u32 | unique | A different value for every particle ever spawned (read with `Attr`): a unique id for a parent's ribbon. |
 | `"axis_x"`, `"axis_y"`, `"axis_z"` | vec3 | X, Y, Z | The particle's own axes when drawn (set by Orient); mesh particles turn with them. |
 
-Others exist (`"id"` = the particle's slot, reused when it dies; `"prev"`, `"next"` = old ribbon links, unused by bevy_hanabi 0.19) but are not useful here.
+Others exist (`"id"` = the particle's slot, reused when it dies; `"prev"`, `"next"` = old ribbon links, unused by bevy_hanabi 0.20) but are not useful here.
 
 ## Render
 
@@ -358,7 +358,7 @@ Others exist (`"id"` = the particle's slot, reused when it dies; `"prev"`, `"nex
 
 **`Flipbook(())`** plays a sprite sheet: each particle draws frame `sprite_index` (an i32 attribute; frames count left to right, then top to bottom) of the layer's texture. The grid comes from the texture asset's `grid: Some((rows, cols))` (or the modifier's own `Flipbook((grid: Some((4, 4))))`). Animate the frame with an **update** `SetAttribute` on `"sprite_index"` (section "expressions": "Flipbook frame over the lifetime"; the editor's Update + menu has it). Use `ParticleTexture((sample_mapping: Modulate))` for colour sheets. The check warns about a missing grid, texture sampling, or `sprite_index`. Recipe "Flipbook".
 
-Gradients (ColorOverLifetime, SizeOverLifetime) are linear between keys; bevy_hanabi 0.19 has no other gradient options, and SizeOverLifetime's `screen_space_size` does nothing (use ScreenSpaceSize).
+Gradients (ColorOverLifetime, SizeOverLifetime) are linear between keys; bevy_hanabi 0.20 has no other gradient options, and SizeOverLifetime's `screen_space_size` does nothing (use ScreenSpaceSize).
 
 **`alpha_mode`**: `Blend` (normal transparency), `Add` (additive: overlapping particles get brighter, good for glow, fire, magic; black adds nothing), `Premultiply`, `Multiply` (darkens), `Mask(0.5)` (opaque cut-out at that alpha), `Opaque`.
 
@@ -697,7 +697,7 @@ The noise moves the picture by about a third of the strength on average; edges f
 - **noise**: a texture slot (asset + channel) like the surface noise (section "surfaces"); `scale` repeats per metre (Triplanar, in the shape's space or the body's rest pose) or per UV square; `scroll` squares per second (`(0, 0.7)` rises like heat). Use a Noise texture (Repeat wrap); the built-in `omagari://textures/noise.png` is right. Without a noise texture and without refraction nothing moves (warning).
 - **play** works like a shape's: `OnTrigger("slam")` + `duration` is a one-shot ripple (with `trigger_at` at the hit point), `Between` from one trigger to another, `While` while a parameter is high, `Loop` while the effect runs. `scale` and `strength` as curves over `Age` make a ripple grow and fade.
 - **Cost**: Bevy copies the screen once per frame and camera while any distortion (or other transmissive material) is drawn, and draws the volume once. A layer whose strength × fade × visible is 0 is hidden: **no draw, no copy, no cost** — bind `strength` to a parameter and set it to 0 when the effect is calm.
-- **Camera**: the game's camera needs Bevy's screen-space transmission: every `Camera3d` has `ScreenSpaceTransmission { steps: 1, .. }` by default (keep `steps` above 0); `omagari::distortion_camera()` adds it explicitly with `Hdr`. Orthographic and perspective cameras both work.
+- **Camera**: the game's camera needs Bevy's screen-space transmission: add `omagari::distortion_camera()` (it adds `ScreenSpaceTransmission` and `Hdr`). It is off by default since Bevy 0.20, and without it distortion layers draw nothing. Orthographic and perspective cameras both work.
 - **Checks**: dimensions ≤ 0, a negative strength, unknown triggers, parameters and noise assets are errors; a strength that is always 0, under 0.001 (invisible) or above 0.05 (tears), no noise and no refraction, a noise texture with Clamp wrap, a noise B without a texture, noise scale ≤ 0, weights / softness / refraction outside 0..1, a surface offset inside the model or far from it, a flat shape, an `OnTrigger` layer without a duration and age keys past the duration warn; transparent layers in the same package (not bent) are a note.
 
 The editor's 🌊 Distortion layer (➕ ADD) has presets "heat haze around a blade" (a capsule between the first two sockets, stronger with the first number parameter), "shockwave ripple" (a sphere lens growing from 0.3 to 3 m over 0.6 s on the first trigger) and "aura shimmer" (the air around the body), every value with tooltips. Recipes "Blade heat haze" and "Shockwave ripple".
@@ -706,7 +706,7 @@ The editor's 🌊 Distortion layer (➕ ADD) has presets "heat haze around a bla
 
 A **ribbon** joins a particle layer's particles into a strip: bevy_hanabi draws a quad from each particle to the one before it **with the same `ribbon_id`**, in age order (the newest particle is the head, the oldest the tail). Use it for magic streaks behind flying particles, a ribbon swirling around a body, a comet tail on a socket. It is a particle layer like any other plus one init attribute; `analyze_project` describes it (number of ribbons, particles per ribbon, length).
 
-- **`ribbon_id`** (u32, init): all particles of one ribbon share it. `U32(0)` = one ribbon per emitter (a streak behind the target or a socket, a traced path). Under a parent layer, `Operator(ParentAttr("u32_0"))` gives every parent particle its own ribbon, with the parent storing a unique value: `SetAttribute((attr: "u32_0", attr_expr: Operator(Attr("particle_counter"))))` (not the parent's `id`, which bevy_hanabi reuses when a parent dies). A random or per-particle id (`Rand`, `Attr("particle_counter")` on the ribbon itself) joins nothing: the check warns. The old `prev` / `next` attributes do nothing in bevy_hanabi 0.19 (soft-deprecated): don't set them.
+- **`ribbon_id`** (u32, init): all particles of one ribbon share it. `U32(0)` = one ribbon per emitter (a streak behind the target or a socket, a traced path). Under a parent layer, `Operator(ParentAttr("u32_0"))` gives every parent particle its own ribbon, with the parent storing a unique value: `SetAttribute((attr: "u32_0", attr_expr: Operator(Attr("particle_counter"))))` (not the parent's `id`, which bevy_hanabi reuses when a parent dies). A random or per-particle id (`Rand`, `Attr("particle_counter")` on the ribbon itself) joins nothing: the check warns. The old `prev` / `next` attributes do nothing in bevy_hanabi 0.20 (soft-deprecated): don't set them.
 - **`age`** must be set in init (`SetAttribute((attr: "age", attr_expr: Float(0.0)))`): bevy_hanabi sorts ribbons by it and refuses to build the shaders without it (the check reports it as an error).
 - **Constant lifetime**: particles that die early cut the ribbon across (the check warns about a random lifetime).
 - **`motion_integration: None`** for streaks that stay where they were drawn: the particles do not move; the ribbon is the path of the emitter (a moving target or socket) or of the parent particles (children inherit the parent's position each frame). Moving ribbon particles bend and stretch the ribbon (the check warns).
@@ -743,7 +743,7 @@ The editor's particle inspector has a **Mesh** row (built-in shapes and the proj
 
 - **`sort_bias`** (metres, default 0, every particle / shape / trail / afterimage layer) is added to that distance: positive = drawn later, on top of transparent things up to that far in front; negative = earlier, below. Use a few tenths of a metre to a few metres: sparks over a shield bubble at the same point (`sort_bias: 0.5` on the sparks), smoke under a glow (`sort_bias: -0.5` on the smoke). It is per layer, not per particle: particles inside one layer are not sorted against each other.
 - When two layers overlap in space they cannot both be in front everywhere; additive layers (`Add`) look the same in any order, so prefer `Add` for glows and keep the bias for `Blend` layers (smoke, dust, shields).
-- `sort_bias` has no effect on `Opaque` / `Mask` layers, and over ±50 m it moves the layer past everything (both warned). bevy_hanabi 0.19 has no draw-order setting of its own in 3D (its `z_layer_2d` is 2D only); Omagari sets the bias on bevy_hanabi's draws.
+- `sort_bias` has no effect on `Opaque` / `Mask` layers, and over ±50 m it moves the layer past everything (both warned). bevy_hanabi 0.20 has no draw-order setting of its own in 3D (its `z_layer_2d` is 2D only); Omagari sets the bias on bevy_hanabi's draws.
 - The editor: **Draw order** row in the particle, shape and trail inspectors.
 
 ## Recipes
@@ -2322,4 +2322,4 @@ Surface layers draw on the meshes under the instance's target that belong to its
 
 Built-in textures need nothing; other textures must exist at their path under the game's `assets/` folder (`import_asset` puts them there). JPG textures need Bevy's `jpeg` feature in the game. The game camera needs `Hdr` and `Bloom` for colors above 1.0 to glow. The game can also load `*.omagari.ron` projects directly.
 
-Distortion layers need Bevy's screen-space transmission on the game camera: every `Camera3d` has `ScreenSpaceTransmission { steps: 1, .. }` by default (do not set `steps: 0`); `commands.spawn((Camera3d::default(), omagari::distortion_camera(), ...))` adds it explicitly with `Hdr` (do not add `Hdr` twice in one bundle). They bend only opaque things (the game's floor, walls, models); a distortion whose strength is 0 costs nothing.
+Distortion layers need Bevy's screen-space transmission on the game camera: `commands.spawn((Camera3d::default(), omagari::distortion_camera(), ...))` adds it with `Hdr` (do not add `Hdr` twice in one bundle). It is off by default since Bevy 0.20, and without it distortion layers draw nothing. They bend only opaque things (the game's floor, walls, models); a distortion whose strength is 0 costs nothing.

@@ -1,12 +1,12 @@
-//! WGSL validation of the effect shader (`src/shaders/omagari_effect.wgsl`),
-//! the distortion shader (`omagari_distortion.wgsl`) and their shared vertex
-//! stage (`omagari_vertex.wgsl`, the `omagari::vertex` library) against the
+//! WGSL validation of the effect shader (`src/shaders/omagari_effect.wesl`),
+//! the distortion shader (`omagari_distortion.wesl`) and their shared vertex
+//! stage (`omagari_vertex.wesl`, the `omagari::vertex` library) against the
 //! shader imports of the Bevy version in use, without a GPU.
 //!
 //! A headless app (`DefaultPlugins` without a window, rendering disabled)
-//! loads Bevy's embedded shader libraries (`bevy_pbr::skinning`,
-//! `mesh_functions`, ...); they and the effect shader are composed with
-//! naga_oil through Bevy's own `ShaderCache` for the shader-def combinations
+//! loads Bevy's embedded shader libraries (`bevy_pbr::render::skinning`,
+//! `mesh_functions`, ...); they and the effect shader are composed by the WESL
+//! compiler through Bevy's own `ShaderCache` for the shader-def combinations
 //! Bevy's mesh pipeline produces (rigid, skinned, morphed, uniform-buffer
 //! skins, additive, tonemapping in the shader), and every result is checked
 //! by naga's validator. A Bevy upgrade that changes the imported functions
@@ -18,7 +18,6 @@ use std::time::Duration;
 use bevy::prelude::*;
 use bevy::render::render_resource::encase::ShaderSize;
 use bevy::render::settings::{RenderCreation, WgpuSettings};
-use bevy::render::render_resource::{DownlevelFlags, WgpuFeatures};
 use bevy::render::RenderPlugin;
 use bevy::shader::{Shader, ShaderCache, ShaderCacheError, ShaderCacheSource, ShaderDefVal, ValidateShader};
 use bevy::window::ExitCondition;
@@ -28,9 +27,11 @@ use omagari::runtime::{
 };
 
 fn validate(_: &(), source: ShaderCacheSource, _: &ValidateShader) -> Result<naga::Module, ShaderCacheError> {
-    let ShaderCacheSource::Naga(module) = source else {
-        return Err(ShaderCacheError::CreateShaderModule("expected a naga module".into()));
+    let ShaderCacheSource::Wgsl(wgsl) = source else {
+        return Err(ShaderCacheError::CreateShaderModule("expected WGSL".into()));
     };
+    let module = naga::front::wgsl::parse_str(&wgsl)
+        .map_err(|e| ShaderCacheError::CreateShaderModule(e.emit_to_string(&wgsl)))?;
     let mut validator = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::default());
     validator
         .validate(&module)
@@ -92,11 +93,13 @@ fn struct_members(module: &naga::Module, name: &str, label: &str) -> (Vec<String
     (members.iter().map(|m| m.name.clone().unwrap_or_default()).collect(), *span as u64)
 }
 
-fn defs(names: &[&str]) -> Vec<ShaderDefVal> {
+fn defs(names: &[&'static str]) -> Vec<ShaderDefVal> {
     let mut defs: Vec<ShaderDefVal> = vec![
         ShaderDefVal::UInt("MATERIAL_BIND_GROUP".into(), 3),
         // Added by Bevy's PipelineCache for every shader (desktop limits).
         ShaderDefVal::UInt("AVAILABLE_STORAGE_BUFFER_BINDINGS".into(), 8),
+        "AVAILABLE_STORAGE_BUFFER_BINDINGS__GE_3".into(),
+        "AVAILABLE_STORAGE_BUFFER_BINDINGS__GE_6".into(),
         "MESH_PIPELINE".into(),
         "VERTEX_OUTPUT_INSTANCE_INDEX".into(),
         "VIEW_PROJECTION_PERSPECTIVE".into(),
@@ -116,7 +119,7 @@ fn defs(names: &[&str]) -> Vec<ShaderDefVal> {
 fn effect_shader_composes_with_bevy_imports_and_validates() {
     let (shaders, effect, _) = load_shaders();
     let mut cache: ShaderCache<naga::Module, ()> =
-        ShaderCache::new((), WgpuFeatures::empty(), DownlevelFlags::all(), validate);
+        ShaderCache::new((), validate);
     for (id, shader) in shaders {
         cache.set_shader(id, shader);
     }
@@ -135,6 +138,11 @@ fn effect_shader_composes_with_bevy_imports_and_validates() {
             [&mesh[..], &["SKINNED", "BLEND_PREMULTIPLIED_ALPHA", "PREMULTIPLY_ALPHA", "TONEMAP_IN_SHADER"]].concat(),
         ),
         ("positions only (no normals, no UVs)", vec!["VERTEX_POSITIONS"]),
+        (
+            "compressed skinned mesh",
+            [&mesh[..], &["SKINNED", "VERTEX_POSITIONS_COMPRESSED", "VERTEX_NORMALS_COMPRESSED", "VERTEX_UVS_A_COMPRESSED"]]
+                .concat(),
+        ),
         ("trail ribbon (vertex colours), additive", [&mesh[..], &["VERTEX_COLORS", "BLEND_PREMULTIPLIED_ALPHA", "PREMULTIPLY_ALPHA"]].concat()),
         ("skinned ghost with vertex colours", [&mesh[..], &["SKINNED", "VERTEX_COLORS", "VERTEX_TANGENTS"]].concat()),
     ];
@@ -142,7 +150,7 @@ fn effect_shader_composes_with_bevy_imports_and_validates() {
         let module = match cache.get(i, effect, &defs(names)) {
             Ok(module) => module,
             Err(ShaderCacheError::ProcessShaderError(e)) => {
-                panic!("{}: composing failed:\n{}", label, e.emit_to_string(&cache.composer))
+                panic!("{}: composing failed:\n{}", label, e)
             }
             Err(e) => panic!("{}: {}", label, e),
         };
@@ -177,15 +185,15 @@ fn effect_shader_composes_with_bevy_imports_and_validates() {
 fn distortion_shader_composes_with_bevy_imports_and_validates() {
     let (shaders, _, distortion) = load_shaders();
     let mut cache: ShaderCache<naga::Module, ()> =
-        ShaderCache::new((), WgpuFeatures::empty(), DownlevelFlags::all(), validate);
+        ShaderCache::new((), validate);
     for (id, shader) in shaders {
         cache.set_shader(id, shader);
     }
 
     let mesh = ["VERTEX_POSITIONS", "VERTEX_NORMALS", "VERTEX_UVS", "VERTEX_UVS_A"];
-    // Bevy's mesh pipeline adds these for a material that reads the
-    // transmission texture in the Transmissive3d phase (opaque blending).
-    let transmissive = ["READS_VIEW_TRANSMISSION_TEXTURE"];
+    // Bevy's mesh pipeline adds this for a camera with
+    // `ScreenSpaceTransmission`; without it the shader discards everything.
+    let transmissive = ["VIEW_TRANSMISSION_TEXTURE"];
     let variants: Vec<(&str, Vec<&str>)> = vec![
         ("shape source (rigid mesh)", [&mesh[..], &transmissive[..]].concat()),
         ("surface source (skinned Mixamo body)", [&mesh[..], &transmissive[..], &["SKINNED"]].concat()),
@@ -195,23 +203,32 @@ fn distortion_shader_composes_with_bevy_imports_and_validates() {
         ),
         (
             "skins in uniform buffers (WebGL path)",
-            [&mesh[..], &["SKINNED", "MORPH_TARGETS", "SKINS_USE_UNIFORM_BUFFERS"]].concat(),
+            [&mesh[..], &transmissive[..], &["SKINNED", "MORPH_TARGETS", "SKINS_USE_UNIFORM_BUFFERS"]].concat(),
         ),
-        ("non-HDR camera (tonemapping in the shader)", [&mesh[..], &["TONEMAP_IN_SHADER"]].concat()),
-        ("positions only (no normals, no UVs)", vec!["VERTEX_POSITIONS"]),
-        ("vertex colours", [&mesh[..], &["VERTEX_COLORS"]].concat()),
+        ("non-HDR camera (tonemapping in the shader)", [&mesh[..], &transmissive[..], &["TONEMAP_IN_SHADER"]].concat()),
+        ("positions only (no normals, no UVs)", [&["VERTEX_POSITIONS"][..], &transmissive[..]].concat()),
+        ("vertex colours", [&mesh[..], &transmissive[..], &["VERTEX_COLORS"]].concat()),
+        (
+            "compressed mesh",
+            [&mesh[..], &transmissive[..], &["VERTEX_POSITIONS_COMPRESSED", "VERTEX_NORMALS_COMPRESSED", "VERTEX_UVS_A_COMPRESSED"]]
+                .concat(),
+        ),
+        ("camera without ScreenSpaceTransmission", mesh.to_vec()),
     ];
     for (i, (label, names)) in variants.iter().enumerate() {
         let module = match cache.get(i, distortion, &defs(names)) {
             Ok(module) => module,
             Err(ShaderCacheError::ProcessShaderError(e)) => {
-                panic!("{}: composing failed:
-{}", label, e.emit_to_string(&cache.composer))
+                panic!("{}: composing failed:\n{}", label, e)
             }
             Err(e) => panic!("{}: {}", label, e),
         };
         let entries: Vec<&str> = module.entry_points.iter().map(|e| e.name.as_str()).collect();
         assert!(entries.contains(&"vertex") && entries.contains(&"fragment"), "{}: {:?}", label, entries);
+
+        if !names.contains(&"VIEW_TRANSMISSION_TEXTURE") {
+            continue; // draws nothing: reads neither the uniforms nor the copy
+        }
 
         let (names, size) = struct_members(&module, "OmagariDistortion", label);
         assert_eq!(

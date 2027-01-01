@@ -197,12 +197,12 @@ fn leaf_value_ui(e: &mut ExprWriterEditor, ui: &mut egui::Ui, index: u64) {
             value_type_picker(ui, id, t, true);
             if !t.is_float() {
                 ui.colored_label(warn_color(), "⚠ float types only")
-                    .on_hover_text("bevy_hanabi 0.19's shaders have no integer or bool random function");
+                    .on_hover_text("bevy_hanabi 0.20's shaders have no integer or bool random function");
             }
         }
         E::RandU32 => {
             ui.colored_label(warn_color(), "⚠ fails on the GPU").on_hover_text(
-                "bevy_hanabi 0.19's shaders have no integer random function; use Cast(RandFloat × n, U32)",
+                "bevy_hanabi 0.20's shaders have no integer random function; use Cast(RandFloat × n, U32)",
             );
         }
         E::IsAlive => {
@@ -210,7 +210,7 @@ fn leaf_value_ui(e: &mut ExprWriterEditor, ui: &mut egui::Ui, index: u64) {
         }
         E::AlphaCutoff => {
             ui.colored_label(warn_color(), "⚠ fails on the GPU")
-                .on_hover_text("bevy_hanabi 0.19 cannot compile AlphaCutoff; use the Mask cutoff number");
+                .on_hover_text("bevy_hanabi 0.20 cannot compile AlphaCutoff; use the Mask cutoff number");
         }
         _ => {}
     }

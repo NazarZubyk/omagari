@@ -1,32 +1,31 @@
-// Omagari's shared vertex stage (`#import omagari::vertex`): skinning, morph
+// Omagari's shared vertex stage (`import omagari::shaders::omagari_vertex`): skinning, morph
 // targets, shells pushed along the normal, camera-facing quads, the depth
 // push toward the camera and the rest-pose position for patterns. Used by
-// the effect shader (`omagari_effect.wgsl`) and the distortion shader
-// (`omagari_distortion.wgsl`). Rust side: `src/runtime/effect_material.rs`
+// the effect shader (`omagari_effect.wesl`) and the distortion shader
+// (`omagari_distortion.wesl`). Rust side: `src/runtime/effect_material.rs`
 // (embedded and loaded as a shader library).
 //
-// BEVY UPGRADES: mirrors bevy_pbr 0.19.1
-//   - `src/render/mesh.wgsl`            `vertex()` and `morph_vertex()`
-//   - `src/render/skinning.wgsl`        `skin_model()`, `skin_normals()`
-//   - `src/render/morph.wgsl`           `layer_count()`, `weight_at()`, `morph_*()`
-//   - `src/render/mesh_functions.wgsl`  world-from-local, normal transforms
-//   - `src/render/forward_io.wgsl`      the `Vertex` input (attribute locations)
+// BEVY UPGRADES: mirrors bevy_pbr 0.20.1
+//   - `src/render/mesh.wesl`            `vertex()` and `morph_vertex()`
+//   - `src/render/skinning.wesl`        `skin_model()`, `skin_normals()`
+//   - `src/render/morph.wesl`           `layer_count()`, `weight_at()`, `morph_*()`
+//   - `src/render/mesh_functions.wesl`  world-from-local, normal transforms
+//   - `src/render/forward_io.wesl`      the `Vertex` input (attribute locations, compressed or not)
+//                                       and `decompress_vertex()`
 // Bevy sets the shader defs SKINNED, MORPH_TARGETS, SKINS_USE_UNIFORM_BUFFERS,
 // VERTEX_NORMALS, VERTEX_UVS_A, ... from the mesh (`setup_morph_and_skinning_defs`
 // and `MeshPipeline::specialize` in `src/render/mesh.rs`). After an upgrade,
 // diff those files against the version named here and port the changes.
 
-#define_import_path omagari::vertex
-
-#import bevy_pbr::{
+import bevy_pbr::render::{
     mesh_bindings::mesh,
     mesh_functions,
     skinning,
-    morph::{morph_position, morph_normal, morph_tangent},
-    forward_io::Vertex,
+    morph::{layer_count, weight_at, morph_position, morph_normal, morph_tangent},
+    forward_io::{Vertex, UncompressedVertex, decompress_vertex},
     view_transformations::position_world_to_clip,
     mesh_view_bindings::view,
-}
+};
 
 struct EffectVertexOutput {
     @builtin(position) position: vec4<f32>,
@@ -72,71 +71,72 @@ fn direction_to_camera(world_position: vec3<f32>) -> vec3<f32> {
     return normalize(view.world_position - world_position);
 }
 
-#ifdef MORPH_TARGETS
-// Mirrors `morph_vertex` of bevy_pbr `render/mesh.wgsl`. The instance_index
+// Mirrors `morph_vertex` of bevy_pbr `render/mesh.wesl`. The instance_index
 // parameter must match vertex_in.instance_index (wgpu dx12 workaround, see
 // https://github.com/gfx-rs/naga/issues/2416).
-fn morph_vertex(vertex_in: Vertex, instance_index: u32) -> Vertex {
+@if(MORPH_TARGETS)
+fn morph_vertex(vertex_in: UncompressedVertex, instance_index: u32) -> UncompressedVertex {
     var vertex = vertex_in;
     let first_vertex = mesh[instance_index].first_vertex_index;
     let vertex_index = vertex.index - first_vertex;
+    let morph_descriptor_index = mesh[instance_index].morph_descriptor_index;
 
-    let weight_count = bevy_pbr::morph::layer_count(instance_index);
+    let weight_count = layer_count(morph_descriptor_index);
     for (var i: u32 = 0u; i < weight_count; i ++) {
-        let weight = bevy_pbr::morph::weight_at(i, instance_index);
+        let weight = weight_at(i, morph_descriptor_index);
         if weight == 0.0 {
             continue;
         }
-        vertex.position += weight * morph_position(vertex_index, i, instance_index);
-#ifdef VERTEX_NORMALS
-        vertex.normal += weight * morph_normal(vertex_index, i, instance_index);
-#endif
-#ifdef VERTEX_TANGENTS
-        vertex.tangent += vec4(weight * morph_tangent(vertex_index, i, instance_index), 0.0);
-#endif
+        vertex.position += weight * morph_position(vertex_index, i, morph_descriptor_index);
+        @if(VERTEX_NORMALS)
+        vertex.normal += weight * morph_normal(vertex_index, i, morph_descriptor_index);
+        @if(VERTEX_TANGENTS)
+        vertex.tangent += vec4(weight * morph_tangent(vertex_index, i, morph_descriptor_index), 0.0);
     }
     return vertex;
 }
-#endif
 
 // The whole vertex stage except the fill coordinate (left at 0).
-fn effect_vertex(vertex_no_morph: Vertex, inputs: VertexInputs) -> EffectVertexOutput {
+fn effect_vertex(vertex_in: Vertex, inputs: VertexInputs) -> EffectVertexOutput {
     var out: EffectVertexOutput;
 
-#ifdef MORPH_TARGETS
-    var vertex = morph_vertex(vertex_no_morph, vertex_no_morph.instance_index);
-#else
+    // Meshes may store compressed attributes (Bevy 0.20).
+    let vertex_no_morph = decompress_vertex(vertex_in, vertex_in.instance_index);
+@if(MORPH_TARGETS)
+    var vertex = morph_vertex(vertex_no_morph, vertex_in.instance_index);
+@else
     var vertex = vertex_no_morph;
-#endif
 
-    // As bevy_pbr `mesh.wgsl`: skinned meshes take their world transform
+    // As bevy_pbr `mesh.wesl`: skinned meshes take their world transform
     // from the joints (the entity's own transform is not used).
-    let mesh_world_from_local = mesh_functions::get_world_from_local(vertex_no_morph.instance_index);
-#ifdef SKINNED
+    let mesh_world_from_local = mesh_functions::get_world_from_local(vertex_in.instance_index);
+@if(SKINNED)
     var world_from_local = skinning::skin_model(
         vertex.joint_indices,
         vertex.joint_weights,
-        vertex_no_morph.instance_index
+        vertex_in.instance_index
     );
-    // A blend of joint matrices is not a pure rotation, so the metres per
-    // rest unit come from the CPU (one joint's matrix).
-    let rest_scale = inputs.rest_scale;
-#else
+@else
     var world_from_local = mesh_world_from_local;
-    let rest_scale = length(mesh_world_from_local[0].xyz);
-#endif
 
-#ifdef VERTEX_NORMALS
-#ifdef SKINNED
+    // A blend of joint matrices is not a pure rotation, so the metres per
+    // rest unit of skinned meshes come from the CPU (one joint's matrix).
+@if(SKINNED)
+    let rest_scale = inputs.rest_scale;
+@else
+    let rest_scale = length(mesh_world_from_local[0].xyz);
+
+@if(VERTEX_NORMALS && SKINNED)
     var world_normal = skinning::skin_normals(world_from_local, vertex.normal);
-#else
-    var world_normal = mesh_functions::mesh_normal_local_to_world(vertex.normal, vertex_no_morph.instance_index);
-#endif
-    let rest_normal = normalize(vertex_no_morph.normal);
-#else
+@if(VERTEX_NORMALS && !SKINNED)
+    var world_normal = mesh_functions::mesh_normal_local_to_world(vertex.normal, vertex_in.instance_index);
+@if(!VERTEX_NORMALS)
     var world_normal = vec3<f32>(0.0, 1.0, 0.0);
+
+@if(VERTEX_NORMALS)
+    let rest_normal = normalize(vertex_no_morph.normal);
+@else
     let rest_normal = vec3<f32>(0.0, 1.0, 0.0);
-#endif
 
     // Shells: pushed out along the skinned normal (metres, × fit).
     var world_position = mesh_functions::mesh_position_local_to_world(world_from_local, vec4<f32>(vertex.position, 1.0));
@@ -161,16 +161,15 @@ fn effect_vertex(vertex_no_morph: Vertex, inputs: VertexInputs) -> EffectVertexO
     let pushed = world_position.xyz + direction_to_camera(world_position.xyz) * inputs.depth_push;
     out.position = position_world_to_clip(pushed);
 
-#ifdef VERTEX_UVS_A
+@if(VERTEX_UVS_A)
     out.uv = vertex.uv;
-#else
+@else
     out.uv = vec2<f32>(0.0);
-#endif
-#ifdef VERTEX_COLORS
+
+@if(VERTEX_COLORS)
     out.tint = vertex.color;
-#else
+@else
     out.tint = vec4<f32>(1.0);
-#endif
 
     out.rest_position = vertex_no_morph.position * (rest_scale / max(inputs.fit, 0.0001));
     out.rest_normal = rest_normal;

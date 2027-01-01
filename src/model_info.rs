@@ -8,7 +8,7 @@
 //! models quickly. Shared by the editor (hierarchy browser, animation
 //! pickers) and MCP (`describe_model`, `list_assets`, `check_project`).
 //!
-//! Names follow Bevy 0.19's glTF loader: a node entity is named after the
+//! Names follow Bevy 0.20's glTF loader: a node entity is named after the
 //! node (`GltfNode<index>` without a name), a mesh primitive entity
 //! `<mesh>.<material>` (or `<mesh>` without a material name), and an
 //! animation targets nodes by the path of names from its scene root node, so

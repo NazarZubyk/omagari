@@ -119,7 +119,7 @@ pub const TERNARY_OPERATORS: [TernaryOperator; 4] =
 /// The Omagari value (row of [`super::EXPR_VALUES`]) for a bevy_hanabi
 /// built-in operator. `Rand` of a float type is `Rand(type)` (also
 /// `RandFloat` / `RandVec3`); integer and bool types have no shader function
-/// in bevy_hanabi 0.19, so `check_project` reports them.
+/// in bevy_hanabi 0.20, so `check_project` reports them.
 pub fn builtin_operator(op: BuiltInOperator) -> &'static str {
     use BuiltInOperator as O;
     match op {
@@ -152,8 +152,9 @@ pub const BUILTIN_OPERATORS: [BuiltInOperator; 9] = {
 };
 
 /// bevy_hanabi modifier types (short type name) Omagari does not expose,
-/// with the reason. Empty: every registered modifier is exposed.
-pub const SKIPPED_MODIFIERS: [(&str, &str); 0] = [];
+/// with the reason.
+pub const SKIPPED_MODIFIERS: [(&str, &str); 1] =
+    [("SetPositionBoxModifier", "new in bevy_hanabi 0.20; not in the editor yet")];
 
 /// Other bevy_hanabi features (3D) that are not exposed, with the reason.
 ///
@@ -163,17 +164,19 @@ pub const SKIPPED_MODIFIERS: [(&str, &str); 0] = [];
 /// assets, given to bevy_hanabi as its `EffectMesh` component, because
 /// `EffectAsset::mesh` takes only an asset path) and the draw order between
 /// effects (`ParticlesLayerDef::sort_bias`, applied to bevy_hanabi's
-/// transparent draws by `runtime::sorting`, since bevy_hanabi 0.19 sorts 3D
+/// transparent draws by `runtime::sorting`, since bevy_hanabi 0.20 sorts 3D
 /// effects by the emitter's distance only).
-pub const SKIPPED_FEATURES: [(&str, &str); 8] = [
+pub const SKIPPED_FEATURES: [(&str, &str); 10] = [
     ("Expr::TextureSample", "sampling a texture inside an expression needs extra texture slots; particle layers have one (P4)"),
     ("matrix literals (mat2..mat4)", "no modifier input takes a matrix and no operator needs one for 3D particles"),
     ("AlphaMode::Mask with an expression cutoff", "the cutoff is a number (f32); an expression adds nothing a render modifier cannot do"),
-    ("Attribute::PREV / Attribute::NEXT", "soft-deprecated in bevy_hanabi 0.19: they no longer link ribbons or anything else (ribbons use RIBBON_ID); settable as attributes, nothing reads them"),
+    ("Attribute::PREV / Attribute::NEXT", "soft-deprecated in bevy_hanabi 0.20: they no longer link ribbons or anything else (ribbons use RIBBON_ID); settable as attributes, nothing reads them"),
     ("EffectAsset::mesh (asset path)", "Omagari gives the mesh as bevy_hanabi's EffectMesh component instead (built-in shapes have no asset path; mesh assets are loaded with the package)"),
     ("EffectAsset::z_layer_2d, 2D rendering", "Omagari is 3D only; 3D draw order is ParticlesLayerDef::sort_bias"),
     ("render layers / multi-camera", "not needed by the game (one camera)"),
-    ("SizeOverLifetimeModifier::screen_space_size", "bevy_hanabi 0.19 ignores the field; use the ScreenSpaceSize render modifier"),
+    ("SizeOverLifetimeModifier::screen_space_size", "bevy_hanabi 0.20 ignores the field; use the ScreenSpaceSize render modifier"),
+    ("KillFrustumModifier / HanabiMainCamera", "new in bevy_hanabi 0.20; not in the editor yet"),
+    ("Expr::TextureLoad, texture slots that are not 2D", "new in bevy_hanabi 0.20; particle layers have one 2D texture slot"),
 ];
 
 // --- settings and small enums: exhaustive conversions from bevy_hanabi --------

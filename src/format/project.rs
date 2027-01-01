@@ -1029,7 +1029,7 @@ impl AssetKind {
 
 /// One mesh primitive of a glTF file (`.glb` / `.gltf`, path relative to
 /// the game's `assets/` folder), by index: Bevy loads it as the sub-asset
-/// `<path>#Mesh<mesh>/Primitive<primitive>` (Bevy 0.19's
+/// `<path>#Mesh<mesh>/Primitive<primitive>` (Bevy 0.20's
 /// `GltfAssetLabel::Primitive`). `name` is the mesh's name in the file when
 /// it was picked, so a check can tell when the file changed.
 ///

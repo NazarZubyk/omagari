@@ -519,7 +519,7 @@ pub fn describe_distortion_layer(project: &ProjectV2, index: usize, layer: &Dist
     }
     let _ = writeln!(
         out,
-        "  camera: the game's camera needs Bevy's screen-space transmission (every Camera3d has ScreenSpaceTransmission {{ steps: 1 }} by default; keep steps above 0, or add omagari::distortion_camera(), which also adds Hdr); orthographic and perspective both work and the strength is relative to the view height, so it looks the same at any zoom"
+        "  camera: the game's camera needs Bevy's screen-space transmission (opt-in since Bevy 0.20: add omagari::distortion_camera(), which also adds Hdr, or ScreenSpaceTransmission with steps above 0); orthographic and perspective both work and the strength is relative to the view height, so it looks the same at any zoom"
     );
     let _ = writeln!(
         out,

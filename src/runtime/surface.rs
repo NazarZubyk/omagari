@@ -396,7 +396,7 @@ pub(crate) fn update_surface_materials(
 /// its overlays go too: they are children of the model's meshes, not of the
 /// layer.
 pub(crate) fn on_surface_layer_removed(
-    removed: On<Remove, VfxSurfaceLayer>,
+    removed: On<Remove<VfxSurfaceLayer>>,
     mut commands: Commands,
     states: Query<&SurfaceLayerState>,
 ) {

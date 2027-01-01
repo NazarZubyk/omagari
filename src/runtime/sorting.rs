@@ -1,6 +1,6 @@
 //! Draw order of particle layers (`ParticlesLayerDef::sort_bias`).
 //!
-//! bevy_hanabi 0.19 draws blended effects in Bevy's `Transparent3d` phase,
+//! bevy_hanabi 0.20 draws blended effects in Bevy's `Transparent3d` phase,
 //! sorted back to front by the distance of the **emitter** (the layer
 //! entity's position) with a depth bias of 0, and exposes no draw-order
 //! setting for 3D (`EffectAsset::z_layer_2d` is 2D only). Omagari's own

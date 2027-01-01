@@ -1,6 +1,6 @@
 # Omagari
 
-Bevy-Hanabi 3D particle effects editor (Bevy 0.19, bevy_hanabi 0.19). The editor is the `omagari` binary (`--features editor`); the library loads VFX packages (`*.vfx.ron` / `*.omagari.ron`, `src/runtime/`) and legacy exported `*.hanabi.ron` files (`src/lib.rs`) in games.
+Bevy-Hanabi 3D particle effects editor (Bevy 0.20, bevy_hanabi 0.20). The editor is the `omagari` binary (`--features editor`); the library loads VFX packages (`*.vfx.ron` / `*.omagari.ron`, `src/runtime/`) and legacy exported `*.hanabi.ron` files (`src/lib.rs`) in games.
 
 ## Creating effects
 

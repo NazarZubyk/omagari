@@ -45,11 +45,11 @@ use crate::format::{
 /// commands.spawn((Camera3d::default(), omagari::distortion_camera(), /* projection, bloom, ... */));
 /// ```
 ///
-/// Bevy 0.19 already gives every `Camera3d` `ScreenSpaceTransmission {
-/// steps: 1 }` (a required component) — distortion works with it as long as
-/// `steps` stays above 0. This adds `Hdr` (so the haze bends the scene before
-/// tonemapping and bloom, as in the editor) and states the transmission
-/// settings explicitly. `quality` only affects Bevy's blur for rough
+/// Distortion needs `ScreenSpaceTransmission` on the camera with `steps`
+/// above 0. It is opt-in since Bevy 0.20 (Bevy 0.19 gave it to every
+/// `Camera3d`); without it distortion layers draw nothing. This adds it, and
+/// `Hdr` (so the haze bends the scene before tonemapping and bloom, as in the
+/// editor). `quality` only affects Bevy's blur for rough
 /// transmissive `StandardMaterial`s, not Omagari's distortion. Bevy copies
 /// the screen once per frame and camera, and only while a distortion layer
 /// (or another transmissive material) is drawn.
@@ -61,7 +61,7 @@ pub fn distortion_camera() -> impl Bundle {
 }
 
 /// Warns once when a distortion layer is drawn but no active 3D camera can
-/// show it (`ScreenSpaceTransmission::steps` is 0 on all of them).
+/// show it (none has `ScreenSpaceTransmission` with `steps` above 0).
 pub(crate) fn check_distortion_cameras(
     mut warned: Local<bool>,
     layers: Query<&DistortionLayerState>,
@@ -659,7 +659,7 @@ pub(crate) fn place_distortions(
 /// When a distortion layer goes away, its overlays go too (they are
 /// children of the model's meshes, not of the layer).
 pub(crate) fn on_distortion_layer_removed(
-    removed: On<Remove, VfxDistortionLayer>,
+    removed: On<Remove<VfxDistortionLayer>>,
     mut commands: Commands,
     states: Query<&DistortionLayerState>,
 ) {

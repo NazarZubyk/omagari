@@ -1,6 +1,6 @@
 //! Mesh particles: the meshes particle layers draw instead of bevy_hanabi's
 //! quad, given to the effect entity as bevy_hanabi's [`EffectMesh`]
-//! component (bevy_hanabi 0.19's `EffectAsset::mesh` takes only an asset
+//! component (bevy_hanabi 0.20's `EffectAsset::mesh` takes only an asset
 //! path, which a generated mesh does not have).
 //!
 //! - Built-in shapes ([`ParticleShapeDef`]) are made once per app
